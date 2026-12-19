@@ -1,0 +1,42 @@
+{
+    "schema_version": "1.0",
+    "baseline_id": "6cc3b08b-f7f3-4ff1-a27e-49a10bbd2056",
+    "baseline_name": "DACN-DRIFT-LAB-BASELINE",
+    "version": 1,
+    "previous_version": null,
+    "account_id": "326204937233",
+    "region": "ap-southeast-2",
+    "resource_type": "SECURITY_GROUP",
+    "resource_id": "sg-087e28661b6edf339",
+    "resource_name": "dacn-drift-lab-sg",
+    "vpc_id": "vpc-006ac5dce705ddc3e",
+    "rules": [
+        {
+            "direction": "INBOUND",
+            "protocol": "tcp",
+            "from_port": 1443,
+            "to_port": 1443,
+            "target_type": "CIDR_IPV4",
+            "target_value": "10.0.1.0/24",
+            "description": "Approved baseline TCP 1443",
+            "aws_rule_id": "sgr-00eb7ad219e282a2a"
+        },
+        {
+            "direction": "OUTBOUND",
+            "protocol": "tcp",
+            "from_port": 1443,
+            "to_port": 1443,
+            "target_type": "CIDR_IPV4",
+            "target_value": "10.0.1.0/24",
+            "description": "Approved baseline TCP 1443",
+            "aws_rule_id": "sgr-0c9cdb755f07a6597"
+        }
+    ],
+    "created_by": "local-baseline-operator",
+    "created_at": "2026-12-18T07:25:04.962276+00:00",
+    "approved_by": null,
+    "approved_at": null,
+    "status": "DRAFT",
+    "auto_remediation": false,
+    "content_sha256": "9ab593fc5a33de723958ba9570dc733a45221500107c95ff2933690f1ae03659"
+}

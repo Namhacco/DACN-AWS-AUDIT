@@ -1,0 +1,66 @@
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# AWS credentials
+.aws/
+credentials
+credentials.json
+aws_credentials.json
+
+# Environment variables and security
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Backup files
+backup/
+*_backup.py
+*.bak
+
+# Logs
+logs/
+*.log
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Python testing cache
+.pytest_cache/
+.mypy_cache/
+instance/
+
+# ---- Them cho ban dua len GitHub (2026-12-20) ----
+# Sao luu database (.bak chua ma bam mat khau) va ban chup ma nguon cu
+backups/
+release/
+.venv_python314_backup/
+# Du lieu sinh ra khi chay: chi tiet ha tang AWS, bao cao, snapshot
+results/
+reports/*.pdf
+data/*.lock
+data/.*.lock
+# Font ban quyen Microsoft (code tu dung font cua Windows)
+fonts/*.ttf
+# Khoa phien Flask, nhat ky
+instance/
+logs/
+*.log
+# Thong tin xac thuc / bien moi truong
+*.pfx
+*.p12
+id_rsa*

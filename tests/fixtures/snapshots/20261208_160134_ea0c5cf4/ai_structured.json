@@ -1,0 +1,92 @@
+{
+    "schema_version": "2.0",
+    "mode": "TEST",
+    "model": "qwen2.5:3b",
+    "status": "SUCCESS",
+    "generated_at_utc": "2026-12-08T12:23:22.318493+00:00",
+    "input_sha256": "694ed57e81f894d6a370ed0f9e3a8fb63dc00f826a0f1876829cedd20bcb0f10",
+    "total_findings": 4,
+    "total_analyses": 4,
+    "analyses": [
+        {
+            "finding_id": "ee44be01677acacea2b1acb08e0cf20875a6906cd57db8c407b684e702678e2b",
+            "rule_id": "SG-001",
+            "group_id": "sg-test-ssh",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 22,
+            "to_port": 22,
+            "port": 22,
+            "service": "SSH",
+            "severity": "CRITICAL",
+            "risk_score": 95,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "issue": "Quy tắc SSH cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+            "cause": "Quy tắc bảo mật cho phép lưu lượng SSH vào từ mọi địa chỉ IP nguồn.",
+            "risk": "Cấu hình này tạo ra nguy cơ truy cập trái phép nếu dịch vụ SSH có thể tiếp cận từ bên ngoài.",
+            "recommendation": "Giới hạn quyền truy cập SSH chỉ cho các mạng đáng tin cậy hoặc được cấp phép."
+        },
+        {
+            "finding_id": "f7ab33d0ef739709635b40954de96467969f2e2ec0f4f67db296eea91f157d70",
+            "rule_id": "SG-002",
+            "group_id": "sg-test-rdp",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 3389,
+            "to_port": 3389,
+            "port": 3389,
+            "service": "RDP",
+            "severity": "CRITICAL",
+            "risk_score": 95,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "issue": "Quy tắc RDP cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+            "cause": "Quy tắc bảo mật cho phép lưu lượng TCP cổng 3389 vào từ mọi địa chỉ IP nguồn.",
+            "risk": "Cấu hình này tạo ra nguy cơ truy cập trái phép nếu dịch vụ RDP có thể tiếp cận từ bên ngoài.",
+            "recommendation": "Giới hạn quyền truy cập đến cổng 3389 cho địa chỉ IP đáng tin cậy hoặc sử dụng giải pháp kiểm soát truy cập từ xa phù hợp."
+        },
+        {
+            "finding_id": "195ccec8a75c2381c42d960f4bc2ad615cae877d295f103909acae7677b97135",
+            "rule_id": "SG-004",
+            "group_id": "sg-test-mysql",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 3306,
+            "to_port": 3306,
+            "port": 3306,
+            "service": "MySQL",
+            "severity": "HIGH",
+            "risk_score": 80,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "issue": "Quy tắc MySQL cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+            "cause": "Quy tắc bảo mật cho phép lưu lượng TCP cổng 3306 vào từ mọi địa chỉ IP nguồn.",
+            "risk": "Cấu hình này tạo ra nguy cơ truy cập trái phép đối với dịch vụ MySQL nếu nó có thể tiếp cận từ bên ngoài.",
+            "recommendation": "Giới hạn quyền truy cập đến cổng TCP 3306 chỉ cho các Security Group đáng tin cậy hoặc địa chỉ IP cụ thể."
+        },
+        {
+            "finding_id": "e4dcd3ddd1a0fcd20107cb091462ac462c3ddf0cd91dbfba9e5d58dd3cd42d65",
+            "rule_id": "SG-008",
+            "group_id": "sg-test-web",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "port": 443,
+            "service": "HTTPS",
+            "severity": "INFO",
+            "risk_score": 10,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "issue": "Quy tắc HTTPS cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai. Cần đánh giá nhu cầu cung cấp dịch vụ công khai.",
+            "cause": "Quy tắc bảo mật cho phép lưu lượng HTTPS vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai (0.0.0.0/0).",
+            "risk": "Cấu hình này có thể làm tăng nguy cơ truy cập trái phép nếu dịch vụ có khả năng tiếp cận từ bên ngoài.",
+            "recommendation": "Đánh giá nhu cầu sử dụng và giới hạn quyền truy cập khi phù hợp."
+        }
+    ]
+}

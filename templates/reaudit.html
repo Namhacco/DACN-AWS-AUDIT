@@ -1,0 +1,305 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Tái kiểm toán AWS</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer
+            src="{{ url_for('static', filename='js/reaudit.js') }}">
+    </script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Tái kiểm toán bảo mật</h2>
+
+            <span class="status" id="reaudit-status">
+                Đang tải lịch sử...
+            </span>
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+                <h1>So sánh và tái kiểm toán AWS</h1>
+                <p>
+                    Đánh giá sự thay đổi cấu hình bảo mật
+                    trước và sau khi thực hiện khắc phục.
+                </p>
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Lựa chọn phiên kiểm toán</h3>
+
+                <p class="diagnosis-text">
+                    Chỉ sử dụng các Snapshot AWS LIVE
+                    đã được kiểm chứng tính toàn vẹn.
+                </p>
+
+                <div class="resource-filters">
+
+                    <label for="old-run">Phiên trước:</label>
+
+                    <select id="old-run">
+                        <option value="">Chọn phiên trước</option>
+                    </select>
+
+                    <label for="new-run">Phiên sau:</label>
+
+                    <select id="new-run">
+                        <option value="">Chọn phiên sau</option>
+                    </select>
+
+                    <button id="compare-button" disabled>
+                        Thực hiện so sánh
+                    </button>
+
+                </div>
+
+                <p id="version-message"
+                   class="diagnosis-text"></p>
+
+                <p id="compare-message"
+                   class="error-text"></p>
+
+            </div>
+
+            <div id="comparison-result" hidden>
+
+    <div style="display:flex;
+                justify-content:flex-end;
+                margin-bottom:20px;">
+
+        <button id="download-reaudit-pdf"
+                type="button"
+                style="background:#dc2626;
+                       color:#ffffff;
+                       border:none;
+                       border-radius:6px;
+                       padding:12px 18px;
+                       cursor:pointer;">
+
+            Tải báo cáo PDF
+
+        </button>
+
+    </div>
+
+                <div class="data-info">
+
+                    <p>Chế độ: LIVE AWS</p>
+
+                    <p>Phiên trước:
+                        <strong id="result-old-run"></strong>
+                    </p>
+
+                    <p>Phiên sau:
+                        <strong id="result-new-run"></strong>
+                    </p>
+
+                    <p>Tính toàn vẹn:
+                        <strong id="result-integrity"></strong>
+                    </p>
+
+                    <p>Điều kiện so sánh:
+                        <strong id="result-comparability"></strong>
+                    </p>
+
+                    <p>Audit Engine:
+                        <strong id="result-engine-version"></strong>
+                    </p>
+
+                    <p>AI Validator:
+                        <strong id="result-validator-version"></strong>
+                    </p>
+
+                    <p>Audit Ground Truth:
+                        <strong id="result-audit-gt"></strong>
+                    </p>
+
+                    <p>AI Ground Truth:
+                        <strong id="result-ai-gt"></strong>
+                    </p>
+
+                    <p>SQL Server Consistency:
+                        <strong id="result-sql-consistency"></strong>
+                    </p>
+
+                </div>
+
+                <div class="cards">
+
+                    <div class="card">
+                        <p>Phát hiện trước</p>
+                        <h2 id="old-total">--</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>Phát hiện sau</p>
+                        <h2 id="new-total">--</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>Phát hiện biến mất</p>
+                        <h2 id="disappeared-count"
+                            style="color:#16a34a">--</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>Còn tồn tại</p>
+                        <h2 id="persistent-count"
+                            style="color:#ca8a04">--</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>Phát hiện mới</p>
+                        <h2 id="new-count"
+                            style="color:#dc2626">--</h2>
+                    </div>
+
+                </div>
+
+                <div class="panel resource-panel">
+
+                    <h3>Thay đổi mức độ rủi ro</h3>
+
+                    <div class="table-wrapper">
+
+                        <table class="resource-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Mức độ</th>
+                                    <th>Trước</th>
+                                    <th>Sau</th>
+                                    <th>Thay đổi</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="severity-table"></tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+                
+                <div class="panel resource-panel"
+                     id="context-comparison-panel" hidden>
+
+                    <h3>So s&#225;nh Context Review</h3>
+
+                    <div class="cards">
+
+                        <div class="card">
+                            <p>Tr&#432;&#7899;c ki&#7875;m to&#225;n</p>
+                            <h2 id="context-old"
+                                style="color:#ca8a04">--</h2>
+                        </div>
+
+                        <div class="card">
+                            <p>Sau ki&#7875;m to&#225;n</p>
+                            <h2 id="context-new"
+                                style="color:#ca8a04">--</h2>
+                        </div>
+
+                        <div class="card">
+                            <p>Thay &#273;&#7893;i</p>
+                            <h2 id="context-change">--</h2>
+                        </div>
+
+                    </div>
+
+                    <p class="diagnosis-text"
+                       id="context-comparison-note"></p>
+
+                </div>
+
+                <div class="panel resource-panel">
+
+                    <h3>Chi tiết thay đổi phát hiện</h3>
+
+                    <div class="resource-filters">
+
+                        <select id="change-filter">
+                            <option value="all">
+                                Tất cả thay đổi
+                            </option>
+                            <option value="disappeared">
+                                Phát hiện biến mất
+                            </option>
+                            <option value="persistent">
+                                Còn tồn tại
+                            </option>
+                            <option value="new_issues">
+                                Phát hiện mới
+                            </option>
+                        </select>
+
+                    </div>
+
+                    <div class="table-wrapper">
+
+                        <table class="resource-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Quy tắc</th>
+                                    <th>Security Group</th>
+                                    <th>Dịch vụ</th>
+                                    <th>Cổng</th>
+                                    <th>Mức độ</th>
+                                    <th>Điểm rủi ro</th>
+                                    <th>Trạng thái</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="changes-table"></tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+                <div class="panel resource-panel">
+
+                    <h3>Giới hạn đánh giá</h3>
+
+                    <ul id="comparison-limitations"></ul>
+
+                    <p class="finding-warning">
+                        Phát hiện biến mất không đồng nghĩa
+                        toàn bộ rủi ro đã được khắc phục.
+                        Người quản trị cần xác minh cấu hình AWS.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
+
+
+
+

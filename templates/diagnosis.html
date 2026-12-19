@@ -1,0 +1,277 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>AI chẩn đoán bảo mật AWS</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer
+            src="{{ url_for('static', filename='js/diagnosis.js') }}">
+    </script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>AI chẩn đoán bảo mật</h2>
+
+            <span class="status" id="diagnosis-status">
+                Đang tải dữ liệu...
+            </span>
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+                <h1>Phân tích bảo mật bằng AI</h1>
+                <p>
+                    Phân tích nguyên nhân, đánh giá nguy cơ
+                    và đề xuất phương án khắc phục cấu hình AWS.
+                </p>
+            </div>
+
+            <div class="data-info">
+
+                <p>Nguồn: Snapshot AWS (LIVE)</p>
+
+                <p>Mô hình AI:
+                    <strong id="ai-model">--</strong>
+                </p>
+
+                <p>Run ID:
+                    <strong id="run-id">--</strong>
+                </p>
+
+                <p>Tính toàn vẹn:
+                    <strong id="integrity">--</strong>
+                </p>
+
+                <p>Audit Engine:
+                    <strong id="audit-engine-version">--</strong>
+                </p>
+
+                <p>AI Validator:
+                    <strong id="ai-validator-version">--</strong>
+                </p>
+
+                <p>Audit Ground Truth:
+                    <strong id="audit-ground-truth-version">--</strong>
+                </p>
+
+                <p>AI Ground Truth:
+                    <strong id="ai-ground-truth-version">--</strong>
+                </p>
+
+                <p id="diagnosis-error" class="error-text"></p>
+
+            </div>
+
+            <div class="cards">
+
+                <div class="card">
+                    <p>Tổng kết quả phân tích</p>
+                    <h2 id="total-analyses">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Đạt yêu cầu</p>
+                    <h2 id="ai-pass" style="color:#16a34a">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Cần xem xét</p>
+                    <h2 id="ai-review" style="color:#ca8a04">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Không đạt</p>
+                    <h2 id="ai-fail" style="color:#dc2626">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Tỷ lệ đạt yêu cầu</p>
+                    <h2 id="ai-rate">--</h2>
+                </div>
+
+                <div class="card"
+                     id="context-review-card" hidden>
+                    <p>Context Review</p>
+                    <h2 id="context-review-count"
+                        style="color:#ca8a04">--</h2>
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Vai trò của AI trong hệ thống</h3>
+
+                <p class="diagnosis-text">
+                    AI hỗ trợ giải thích sai lệch cấu hình,
+                    phân tích nguy cơ và đề xuất biện pháp xử lý.
+                    Mức độ và điểm rủi ro được xác định bởi
+                    bộ quy tắc kiểm toán, không phải do AI tự quyết định.
+                </p>
+
+                <p class="diagnosis-text"
+                   id="risk-model-note" hidden></p>
+
+                <p class="diagnosis-text"
+                   id="context-review-note" hidden></p>
+
+                <p class="finding-warning">
+                    Nội dung AI cần được kiểm chứng trước khi áp dụng.
+                    Kết quả PASS không bảo đảm nội dung chính xác tuyệt đối.
+                    Hệ thống không tự động thay đổi cấu hình AWS.
+                </p>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Danh sách kết quả chẩn đoán AI</h3>
+
+                <div class="resource-filters">
+
+                    <input type="text"
+                           id="diagnosis-search"
+                           placeholder="Tìm Security Group, dịch vụ...">
+
+                    <select id="ai-filter">
+                        <option value="">Tất cả kết quả</option>
+                        <option value="PASS">Đạt yêu cầu</option>
+                        <option value="REVIEW">Cần xem xét</option>
+                        <option value="FAIL">Không đạt</option>
+                    </select>
+
+                </div>
+
+                <p id="display-count" class="finding-count"></p>
+
+                <div class="table-wrapper">
+
+                    <table class="resource-table">
+
+                        <thead>
+                            <tr>
+                                <th>Quy tắc</th>
+                                <th>Security Group</th>
+                                <th>Dịch vụ</th>
+                                <th>Điểm rủi ro</th>
+                                <th>Kiểm chứng AI</th>
+                                <th>Chi tiết</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="diagnosis-table"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel"
+                 id="diagnosis-detail" hidden>
+
+                <h3 id="detail-title"></h3>
+
+                <div class="finding-detail-info">
+
+                    <p>Finding ID:
+                        <strong id="detail-id"></strong>
+                    </p>
+
+                    <p>Security Group:
+                        <strong id="detail-group"></strong>
+                    </p>
+
+                    <p>Dịch vụ:
+                        <strong id="detail-service"></strong>
+                    </p>
+
+                    <p>Điểm rủi ro:
+                        <strong id="detail-score"></strong>
+                    </p>
+
+                    <p id="detail-severity-row" hidden>
+                        Severity:
+                        <strong id="detail-severity"></strong>
+                    </p>
+
+                    <p id="detail-context-row" hidden>
+                        Context Review:
+                        <strong id="detail-context-review"></strong>
+                    </p>
+
+                    <p id="detail-risk-model-row" hidden>
+                        Risk Model:
+                        <strong id="detail-risk-model"></strong>
+                    </p>
+
+                    <p id="detail-assessment-row" hidden>
+                        Assessment Status:
+                        <strong id="detail-assessment-status"></strong>
+                    </p>
+
+                </div>
+
+                <h4>Dữ liệu sai lệch đầu vào</h4>
+                <div class="finding-issue"
+                     id="detail-issue"></div>
+
+                <h4>1. Phân tích nguyên nhân</h4>
+                <p class="diagnosis-text"
+                   id="detail-cause"></p>
+
+                <h4>2. Phân tích nguy cơ bảo mật</h4>
+                <p class="diagnosis-text"
+                   id="detail-risk"></p>
+
+                <h4>3. Đề xuất phương án khắc phục</h4>
+                <p class="diagnosis-text"
+                   id="detail-recommendation"></p>
+
+                <h4>4. Kết quả kiểm chứng nội dung AI</h4>
+
+                <p>AI Validator:
+                    <strong id="detail-validator-version">--</strong>
+                </p>
+
+                <p>AI Ground Truth:
+                    <strong id="detail-ground-truth-version">--</strong>
+                </p>
+
+                <strong id="detail-ai-status"></strong>
+
+                <ul id="detail-reasons"></ul>
+
+                <p class="finding-warning">
+                    Người quản trị cần đánh giá khuyến nghị
+                    trước khi thực hiện thay đổi trên AWS.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
+
+
+
+
+

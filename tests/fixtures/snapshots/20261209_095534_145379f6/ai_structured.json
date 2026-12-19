@@ -1,0 +1,72 @@
+{
+    "schema_version": "2.0",
+    "mode": "TEST",
+    "model": "qwen2.5:3b",
+    "status": "SUCCESS",
+    "generated_at_utc": "2026-12-09T09:53:57.031695+00:00",
+    "input_sha256": "65c294cadb423f989c86899549771751bb5c76bf36313830d655a893fd9e2fc4",
+    "total_findings": 3,
+    "total_analyses": 3,
+    "analyses": [
+        {
+            "finding_id": "195ccec8a75c2381c42d960f4bc2ad615cae877d295f103909acae7677b97135",
+            "rule_id": "SG-004",
+            "group_id": "sg-test-mysql",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 3306,
+            "to_port": 3306,
+            "port": 3306,
+            "service": "MySQL",
+            "severity": "HIGH",
+            "risk_score": 80,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "issue": "Quy tắc MySQL cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+            "cause": "Quy tắc bảo mật cho phép lưu lượng TCP cổng 3306 vào từ mọi địa chỉ IP nguồn.",
+            "risk": "Cấu hình này tạo ra nguy cơ truy cập trái phép đối với dịch vụ MySQL nếu nó có thể tiếp cận từ bên ngoài.",
+            "recommendation": "Giới hạn quyền truy cập đến cổng TCP 3306 chỉ cho các Security Group đáng tin cậy hoặc địa chỉ IP cụ thể."
+        },
+        {
+            "finding_id": "e4dcd3ddd1a0fcd20107cb091462ac462c3ddf0cd91dbfba9e5d58dd3cd42d65",
+            "rule_id": "SG-008",
+            "group_id": "sg-test-web",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "port": 443,
+            "service": "HTTPS",
+            "severity": "INFO",
+            "risk_score": 10,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "issue": "Quy tắc HTTPS cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai. Cần đánh giá nhu cầu cung cấp dịch vụ công khai.",
+            "cause": "Quy tắc bảo mật cho phép lưu lượng HTTPS vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai (0.0.0.0/0).",
+            "risk": "Cấu hình này có thể làm tăng nguy cơ truy cập trái phép nếu dịch vụ có khả năng tiếp cận từ bên ngoài.",
+            "recommendation": "Đánh giá nhu cầu sử dụng và giới hạn quyền truy cập khi phù hợp."
+        },
+        {
+            "finding_id": "d7388b7282501fa792f25b706a615e7f0a5712673431f0f4e66f1ca923c06c5e",
+            "rule_id": "SG-005",
+            "group_id": "sg-test-postgresql",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 5432,
+            "to_port": 5432,
+            "port": 5432,
+            "service": "PostgreSQL",
+            "severity": "HIGH",
+            "risk_score": 80,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "issue": "Quy tắc PostgreSQL cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+            "cause": "Quy tắc bảo mật cho phép lưu lượng TCP 5432 vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai (0.0.0.0/0).",
+            "risk": "Cấu hình này có thể làm tăng nguy cơ truy cập trái phép nếu dịch vụ PostgreSQL đang hoạt động và có khả năng tiếp cận từ bên ngoài.",
+            "recommendation": "Đánh giá nhu cầu sử dụng và giới hạn quyền truy cập khi phù hợp."
+        }
+    ]
+}

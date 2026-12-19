@@ -1,0 +1,72 @@
+{
+    "schema_version": "2.0",
+    "mode": "TEST",
+    "integrity_check": "PASS",
+    "scope": {
+        "data_type": "SIMULATED_TEST",
+        "dataset_id": "aws_network_pipeline_test",
+        "account_id": null,
+        "region": "ap-southeast-2",
+        "resource_types": [
+            "VPC",
+            "SECURITY_GROUP"
+        ],
+        "filters": [],
+        "directions": [
+            "inbound"
+        ],
+        "pagination_complete": null
+    },
+    "resource_counts": {
+        "vpcs": 1,
+        "security_groups": 5
+    },
+    "collection_id": null,
+    "collection_status": "SIMULATED",
+    "collected_at_utc": null,
+    "outbound_complete": false,
+    "total_findings": 3,
+    "severity_counts": {
+        "CRITICAL": 0,
+        "HIGH": 2,
+        "REVIEW": 0,
+        "INFO": 1
+    },
+    "ai_status_counts": {
+        "PASS": 2,
+        "REVIEW": 1,
+        "FAIL": 0
+    },
+    "ai_pass_rate": 66.67,
+    "ai_overall_status": "REVIEW",
+    "findings_sha256": "65c294cadb423f989c86899549771751bb5c76bf36313830d655a893fd9e2fc4",
+    "algorithm_fingerprints": {
+        "audit_engine": "76dd7dce987a4eb44509b372829109295f272a63d05da7e366a7c92b51fd7fc3",
+        "ground_truth": "95681a40e85d0ed3e33f4e5a5cce110df2fb8f575379833aace74e82fcc1e7bc",
+        "ai_validator": "f3ad4d5a459cfafd4330eba43bc2216ad4d6cab0ae22cd84466f378f0475fcdb",
+        "ai_content_validator": "4c3731bacae8b4ac82a0b49d76e32d65ccf321d867147ff180e4a77867ab065d",
+        "diagnosis_context": "7ee6e715e39e5ceb96fc618ccaa1dbd0b8de0e46596dd6c7167d27543220b756"
+    },
+    "run_id": "20261209_095534_145379f6",
+    "saved_at_utc": "2026-12-18T02:27:08.286150+00:00",
+    "snapshot_status": "COMPLETE",
+    "report_version": "2.0",
+    "report_generated_from_snapshot": true,
+    "files": [
+        "SHA256SUMS.txt",
+        "ai_structured.json",
+        "ai_structured_validation.json",
+        "aws_network_pipeline_input.json",
+        "network_audit_test_results.json",
+        "structured_security_report.html",
+        "summary.json"
+    ],
+    "limitations": [
+        "SHA-256 kiểm tra tính nhất quán dữ liệu, không thay thế chữ ký số.",
+        "Kết quả kiểm chứng AI không bảo đảm nội dung chính xác tuyệt đối.",
+        "Phát hiện biến mất không đồng nghĩa rủi ro đã được khắc phục.",
+        "Snapshot không chứng minh khả năng truy cập thực tế từ Internet.",
+        "Dữ liệu TEST là dữ liệu mô phỏng, không đại diện cho AWS thực tế.",
+        "Dữ liệu outbound chưa đầy đủ. Không kết luận về toàn bộ rủi ro outbound."
+    ]
+}

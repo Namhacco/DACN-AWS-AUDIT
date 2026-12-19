@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Hồ sơ cá nhân - AWS Security Audit</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer src="{{ url_for('static', filename='js/account.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/change_password.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/admin_common.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/avatar_editor.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Hồ sơ cá nhân</h2>
+
+            <span class="status" id="account-status">
+                Đang tải dữ liệu...
+            </span>
+        </header>
+
+        <section class="content">
+
+            {% if current_user.must_change_password %}
+            <div class="panel risk-warning" role="alert">
+                <strong>Bạn đang dùng mật khẩu tạm do Quản trị viên cấp.</strong>
+                Vui lòng đổi mật khẩu để tiếp tục sử dụng hệ thống.
+            </div>
+            {% endif %}
+
+            <section class="profile-hero">
+                <div class="profile-cover" aria-hidden="true"></div>
+                <div class="profile-hero-body">
+                    <button type="button"
+                            class="profile-avatar avatar"
+                            id="avatar-open"
+                            data-avatar-self
+                            data-user-id="{{ current_user.user_id }}"
+                            aria-label="Cập nhật ảnh đại diện">
+                        <span class="avatar-initial">{{ (current_user.full_name or current_user.username)[:1] | upper }}</span>
+                        <span class="avatar-camera" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+                        </span>
+                    </button>
+                    <div class="profile-hero-text">
+                        <h1>{{ current_user.full_name or current_user.username }}</h1>
+                        <p>@{{ current_user.username }} · {{ 'Quản trị viên' if current_user.role == 'ADMIN' else 'Nhân viên' }}</p>
+                    </div>
+                    <button type="button" class="btn-secondary" id="avatar-edit">Cập nhật ảnh</button>
+                </div>
+            </section>
+
+            <dialog class="modal avatar-dialog" id="avatar-dialog" aria-labelledby="avatar-dialog-title">
+                <div class="avatar-dialog-head">
+                    <h3 id="avatar-dialog-title">Cập nhật ảnh đại diện</h3>
+                    <button type="button" class="icon-button" id="avatar-close" aria-label="Đóng">&times;</button>
+                </div>
+
+                <div class="avatar-pick" id="avatar-pick">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+                    <p><strong>Kéo thả ảnh vào đây</strong> hoặc</p>
+                    <label class="btn-primary" for="avatar-file">Tải ảnh lên</label>
+                    <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" hidden>
+                    <p class="note">JPEG, PNG hoặc WebP. Ảnh được cắt và nén ngay trên máy bạn.</p>
+                </div>
+
+                <div class="avatar-crop" id="avatar-crop" hidden>
+                    <div class="crop-stage">
+                        <canvas id="crop-canvas" width="640" height="640" aria-label="Kéo để căn chỉnh ảnh"></canvas>
+                    </div>
+                    <div class="crop-zoom">
+                        <span aria-hidden="true">−</span>
+                        <input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="Thu phóng">
+                        <span aria-hidden="true">+</span>
+                    </div>
+                    <p class="note crop-hint">Kéo ảnh để căn chỉnh, cuộn chuột hoặc dùng thanh trượt để phóng to.</p>
+                </div>
+
+                <p class="avatar-error" id="avatar-error" role="alert" hidden></p>
+
+                <div class="modal-actions avatar-actions">
+                    <button type="button" class="btn-danger" id="avatar-remove">Gỡ ảnh</button>
+                    <button type="button" class="btn-secondary" id="avatar-other" hidden>Chọn ảnh khác</button>
+                    <button type="button" class="btn-secondary" id="avatar-cancel">Hủy</button>
+                    <button type="button" class="btn-primary" id="avatar-save" disabled>Lưu</button>
+                </div>
+            </dialog>
+
+            <div class="panels">
+
+                <div class="panel">
+
+                    <h3>Thông tin tài khoản</h3>
+
+                    <dl class="profile-info">
+                        <dt>Họ tên</dt>
+                        <dd id="account-full-name">--</dd>
+
+                        <dt>Tên đăng nhập</dt>
+                        <dd id="account-username">--</dd>
+
+                        <dt>Vai trò</dt>
+                        <dd id="account-role">--</dd>
+                    </dl>
+
+                    <h3 class="sub-heading">Quyền được cấp</h3>
+
+                    <ul id="account-features" class="feature-list">
+                        <li class="empty-state">Đang tải...</li>
+                    </ul>
+
+                </div>
+
+                <div class="panel">
+
+                    <h3>Lịch sử đăng nhập</h3>
+
+                    <div id="account-logins" class="activity-list">
+                        <div class="empty-state">Đang tải...</div>
+                    </div>
+
+                    <p id="account-error" class="error-text" role="alert"></p>
+
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Đổi mật khẩu</h3>
+
+                <form id="change-password-form"
+                      class="password-change-form">
+
+                    <input type="hidden"
+                           id="password-csrf-token"
+                           value="{{ csrf_token }}">
+
+                    <div class="password-field">
+                        <label for="current-password">Mật khẩu hiện tại</label>
+                        <input type="password"
+                               id="current-password"
+                               placeholder="Nhập mật khẩu hiện tại"
+                               autocomplete="current-password"
+                               maxlength="1024"
+                               required>
+                    </div>
+
+                    <div class="password-field">
+                        <label for="new-password">Mật khẩu mới</label>
+                        <input type="password"
+                               id="new-password"
+                               placeholder="Nhập mật khẩu mới"
+                               autocomplete="new-password"
+                               minlength="12"
+                               maxlength="1024"
+                               required>
+                    </div>
+
+                    <div class="password-field">
+                        <label for="confirm-password">Xác nhận mật khẩu mới</label>
+                        <input type="password"
+                               id="confirm-password"
+                               placeholder="Nhập lại mật khẩu mới"
+                               autocomplete="new-password"
+                               minlength="12"
+                               maxlength="1024"
+                               required>
+                    </div>
+
+                    <label class="password-visibility">
+                        <input type="checkbox" id="show-change-password">
+                        Hiển thị mật khẩu
+                    </label>
+
+                    <p class="note">
+                        Mật khẩu mới phải có ít nhất 12 ký tự
+                        và khác mật khẩu hiện tại.
+                    </p>
+
+                    <button type="submit"
+                id="change-password-button"
+                disabled>
+
+            Đổi mật khẩu
+
+        </button>
+
+        <p id="password-change-message"
+           role="status"
+           aria-live="polite"></p>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

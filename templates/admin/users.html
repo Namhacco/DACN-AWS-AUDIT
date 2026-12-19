@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Người dùng & phân quyền - AWS Security Audit</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer src="{{ url_for('static', filename='js/admin_common.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/admin_users.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Người dùng & phân quyền</h2>
+            <span class="status" id="users-status">Đang tải dữ liệu...</span>
+        </header>
+
+        <section class="content">
+
+            <div class="panel">
+
+                <div class="section-header">
+                    <h3>Danh sách tài khoản</h3>
+                    <button type="button" id="open-create-user" class="btn-primary">
+                        + Tạo tài khoản
+                    </button>
+                </div>
+
+                <form id="user-filters" class="resource-filters" role="search">
+                    <input type="search" id="filter-q" maxlength="100"
+                           placeholder="Tìm theo tên đăng nhập hoặc họ tên"
+                           aria-label="Tìm kiếm tài khoản">
+
+                    <select id="filter-role" aria-label="Lọc theo vai trò">
+                        <option value="">Tất cả vai trò</option>
+                        <option value="ADMIN">ADMIN</option>
+                        <option value="EMPLOYEE">EMPLOYEE</option>
+                    </select>
+
+                    <select id="filter-status" aria-label="Lọc theo trạng thái">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="active">Đang hoạt động</option>
+                        <option value="inactive">Đã vô hiệu hóa</option>
+                    </select>
+
+                    <button type="submit" class="btn-secondary">Lọc</button>
+                </form>
+
+                <div class="table-wrapper">
+                    <table class="resource-table">
+                        <thead>
+                            <tr>
+                                <th>Tên đăng nhập</th>
+                                <th>Họ tên</th>
+                                <th>Vai trò</th>
+                                <th>Trạng thái</th>
+                                <th>Đăng nhập gần nhất</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-body"></tbody>
+                    </table>
+                </div>
+
+                <div id="users-pagination" class="pagination"></div>
+
+                <p id="users-error" class="error-text" role="alert"></p>
+
+            </div>
+
+            <!-- Chi tiet tai khoan -->
+            <div class="panel" id="user-detail" hidden>
+
+                <div class="section-header">
+                    <h3 id="detail-title">Chi tiết tài khoản</h3>
+                    <button type="button" id="close-detail" class="btn-secondary">Đóng</button>
+                </div>
+
+                <div class="panels">
+
+                    <div>
+                        <h4 class="sub-heading">Thông tin & trạng thái</h4>
+
+                        <form id="edit-user-form" class="admin-form">
+
+                            <label>Tên đăng nhập
+                                <input type="text" id="edit-username" disabled>
+                            </label>
+
+                            <label>Họ tên
+                                <input type="text" id="edit-full-name" minlength="2" maxlength="100" required>
+                            </label>
+
+                            <label>Vai trò
+                                <select id="edit-role">
+                                    <option value="EMPLOYEE">EMPLOYEE</option>
+                                    <option value="ADMIN">ADMIN</option>
+                                </select>
+                            </label>
+
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="edit-active">
+                                Tài khoản đang hoạt động
+                            </label>
+
+                            <p class="note" id="edit-meta"></p>
+
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">Lưu thay đổi</button>
+                                <button type="button" id="reset-password" class="btn-warning">
+                                    Đặt lại mật khẩu
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div>
+                        <h4 class="sub-heading">Quyền hiệu lực</h4>
+                        <p class="note" id="effective-note"></p>
+                        <ul id="effective-permissions" class="feature-list"></ul>
+                    </div>
+
+                </div>
+
+                <div id="grant-section">
+
+                    <h4 class="sub-heading">Quyền riêng của tài khoản</h4>
+
+                    <p class="note">
+                        Quyền mặc định của EMPLOYEE + quyền ALLOW bên dưới − quyền DENY
+                        (DENY luôn ưu tiên). Để trống phạm vi = áp dụng cho mọi giá trị.
+                    </p>
+
+                    <form id="grant-form" class="admin-form grant-grid">
+
+                        <label>Quyền
+                            <select id="grant-code" required></select>
+                        </label>
+
+                        <label>Hiệu lực
+                            <select id="grant-effect">
+                                <option value="ALLOW">ALLOW – cấp quyền</option>
+                                <option value="DENY">DENY – chặn quyền</option>
+                            </select>
+                        </label>
+
+                        <label>AWS Account
+                            <select id="grant-account" data-scope></select>
+                        </label>
+
+                        <label>Region
+                            <input type="text" id="grant-region" data-scope
+                                   placeholder="vd: ap-southeast-2" maxlength="30"
+                                   pattern="[a-z]{2}(-gov)?-[a-z]+-[0-9]">
+                        </label>
+
+                        <label>Resource Type
+                            <select id="grant-resource-type" data-scope>
+                                <option value="">Mọi loại</option>
+                                <option value="VPC">VPC</option>
+                                <option value="Subnet">Subnet</option>
+                                <option value="RouteTable">RouteTable</option>
+                                <option value="SecurityGroup">SecurityGroup</option>
+                                <option value="NetworkAcl">NetworkAcl</option>
+                                <option value="InternetGateway">InternetGateway</option>
+                                <option value="NatGateway">NatGateway</option>
+                                <option value="ElasticIp">ElasticIp</option>
+                            </select>
+                        </label>
+
+                        <label>Resource ID
+                            <input type="text" id="grant-resource-id" data-scope
+                                   placeholder="vd: vpc-0a1b2c3d" maxlength="100"
+                                   pattern="[a-z]+-[0-9a-f]{8,17}">
+                        </label>
+
+                        <label>Action Type
+                            <select id="grant-action-type" data-scope>
+                                <option value="">Mọi hành động</option>
+                                <option value="VIEW">VIEW</option>
+                                <option value="CREATE">CREATE</option>
+                                <option value="MODIFY">MODIFY</option>
+                                <option value="DELETE">DELETE</option>
+                                <option value="ASSOCIATE">ASSOCIATE</option>
+                                <option value="DISASSOCIATE">DISASSOCIATE</option>
+                            </select>
+                        </label>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary">Lưu quyền</button>
+                        </div>
+
+                    </form>
+
+                    <p class="note" id="grant-scope-note"></p>
+
+                    <div class="table-wrapper">
+                        <table class="resource-table">
+                            <thead>
+                                <tr>
+                                    <th>Quyền</th>
+                                    <th>Hiệu lực</th>
+                                    <th>Phạm vi</th>
+                                    <th>Cấp bởi</th>
+                                    <th>Trạng thái</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="grants-body"></tbody>
+                        </table>
+                    </div>
+
+                </div>
+
+                <div class="panels">
+                    <div>
+                        <h4 class="sub-heading">Lịch sử đăng nhập</h4>
+                        <div id="detail-logins" class="activity-list"></div>
+                    </div>
+                    <div>
+                        <h4 class="sub-heading">Hoạt động gần đây</h4>
+                        <div id="detail-activities" class="activity-list"></div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Tao tai khoan -->
+    <dialog id="create-user-dialog" class="modal">
+        <form id="create-user-form" class="modal-body admin-form" method="dialog">
+
+            <h3>Tạo tài khoản mới</h3>
+
+            <label>Tên đăng nhập
+                <input type="text" id="create-username" required minlength="3" maxlength="50"
+                       pattern="[A-Za-z0-9._\-]{3,50}" autocomplete="off">
+            </label>
+
+            <label>Họ tên
+                <input type="text" id="create-full-name" required minlength="2" maxlength="100">
+            </label>
+
+            <label>Vai trò
+                <select id="create-role">
+                    <option value="EMPLOYEE">EMPLOYEE</option>
+                    <option value="ADMIN">ADMIN</option>
+                </select>
+            </label>
+
+            <label class="checkbox-label" id="confirm-admin-row" hidden>
+                <input type="checkbox" id="create-confirm-admin">
+                Tôi xác nhận cấp toàn quyền quản trị (ADMIN) cho tài khoản này.
+            </label>
+
+            <p class="note">
+                Hệ thống tạo mật khẩu tạm ngẫu nhiên, chỉ hiển thị một lần.
+                Người dùng bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên.
+            </p>
+
+            <p id="create-error" class="error-text" role="alert"></p>
+
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" data-close>Hủy</button>
+                <button type="submit" class="btn-primary" value="create">Tạo tài khoản</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Hien thi mat khau tam (mot lan) -->
+    <dialog id="password-dialog" class="modal">
+        <form class="modal-body" method="dialog">
+
+            <h3>Mật khẩu tạm</h3>
+
+            <p>Tài khoản: <strong id="password-username"></strong></p>
+
+            <div class="secret-box">
+                <code id="password-value"></code>
+                <button type="button" id="copy-password" class="btn-secondary">Sao chép</button>
+            </div>
+
+            <p class="risk-text">
+                Mật khẩu này chỉ hiển thị MỘT lần và không được lưu ở bất kỳ đâu.
+                Hãy chuyển cho người dùng qua kênh an toàn.
+            </p>
+
+            <div class="modal-actions">
+                <button value="close" class="btn-primary">Tôi đã lưu mật khẩu</button>
+            </div>
+        </form>
+    </dialog>
+
+</body>
+</html>

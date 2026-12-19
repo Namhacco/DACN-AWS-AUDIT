@@ -1,0 +1,19 @@
+Dưới đây là phân tích dựa trên các thông tin về nhóm bảo mật (Security Group) mà tôi nhận được từ Alibaba Cloud:
+
+1. Kết quả kiểm toán:
+   - Nhóm bảo mật SSH và RDP đều chỉ cho phép truy cập từ các IP địa chỉ cố định cụ thể. Nhờ vào việc xác định các IP cụ thể, chúng tôi có thể kiểm soát các yêu cầu truy cập, đảm bảo rằng chỉ có những thành viên có được sự cho phép mới có thể truy cập vào nhóm bảo mật này.
+   - Tuy nhiên, các IP địa chỉ cụ thể này không được xác định thông qua một quy trình mở rộng hoặc quá trình cấp phép. Điều này có thể dẫn đến rủi ro, đặc biệt là nếu IP địa chỉ này bị hỏng hoặc bị mất. 
+   - Nhóm bảo mật SSH và RDP đều không cho phép truy cập từ Internet hoặc bất kỳ địa chỉ không xác định nào, điều này giúp giảm thiểu khả năng bị tấn công từ Internet.
+
+2. Rủi ro:
+   - Tên miền (DNS) của IP địa chỉ cụ thể có thể bị thay đổi, khiến nhóm bảo mật trở nên không hiệu quả.
+   - Nếu IP địa chỉ cụ thể bị hỏng hoặc bị xóa, nó sẽ không thể mở nhóm bảo mật, gây ra tình trạng không thể truy cập.
+   - Cần chú ý rằng, việc chỉ cho phép truy cập từ IP địa chỉ cụ thể có thể làm tăng khả năng của việc bị đánh cắp thông tin, bởi nếu có người biết IP địa chỉ cụ thể này thì họ có thể tạo ra giả mạo.
+
+3. Các biện pháp khắc phục:
+   - Tạo một quy trình để quản lý và cấp phép các IP địa chỉ cụ thể, đồng thời cần đảm bảo rằng quy trình này được thực hiện một cách thường xuyên và thường xuyên.
+   - Cần cung cấp các IP địa chỉ cụ thể này vào một danh sách đen và xóa các IP địa chỉ này khi chúng không còn cần thiết.
+   - Tạo một nhóm bảo mật mới để cấp phép truy cập từ các IP địa chỉ cụ thể, sau đó thêm các IP địa chỉ cụ thể đó vào nhóm bảo mật mới.
+
+4. Kết luận:
+   Nhóm bảo mật SSH và RDP đang thực hiện tốt việc kiểm soát truy cập từ Internet và các IP địa chỉ cụ thể. Tuy nhiên, cần lưu ý rằng việc không cho phép truy cập từ Internet có thể mở đường cho các mối đe dọa từ các nguồn khác ngoài Internet. Cần có một quy trình được quản lý để kiểm soát các IP địa chỉ cụ thể và cần xóa các IP địa chỉ không cần thiết.

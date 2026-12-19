@@ -1,0 +1,70 @@
+### Phân tích Kết quả Kiểm Toán
+
+#### 1. Tóm Tắt Kết Quả Kiểm Toán
+
+Dựa trên các kết quả kiểm toán Security Group của AWS, chúng tôi đã phát hiện ra ba vấn đề chính cần lưu ý:
+
+1. **Group SSH (sg-test-ssh):**
+   - **ID:** sg-test-ssh
+   - **Tên:** test-ssh-public
+   - **VPC:** vpc-test001
+   - **Điểm:** 22
+   - **Dịch vụ:** SSH
+   - **Mức độ nguy hiểm:** CAUTION (CAUTION = HIGH)
+   - **Nguồn:** 0.0.0.0/0
+   - **Mô tả:** SSH port 22 cho phép truy cập từ bất kỳ nguồn nào.
+
+2. **Group RDP (sg-test-rdp):**
+   - **ID:** sg-test-rdp
+   - **Tên:** test-rdp-public
+   - **VPC:** vpc-test001
+   - **Điểm:** 3389
+   - **Dịch vụ:** RDP
+   - **Mức độ nguy hiểm:** CAUTION (CAUTION = HIGH)
+   - **Nguồn:** 0.0.0.0/0
+   - **Mô tả:** RDP port 3389 cho phép truy cập từ bất kỳ nguồn nào.
+
+3. **Group MySQL (sg-test-mysql):**
+   - **ID:** sg-test-mysql
+   - **Tên:** test-mysql-public
+   - **VPC:** vpc-test001
+   - **Điểm:** 3306
+   - **Dịch vụ:** MySQL
+   - **Mức độ nguy hiểm:** CAUTION (CAUTION = HIGH)
+   - **Nguồn:** 0.0.0.0/0
+   - **Mô tả:** MySQL port 3306 cho phép truy cập từ bất kỳ nguồn nào.
+
+4. **Group Web (sg-test-web):**
+   - **ID:** sg-test-web
+   - **Tên:** test-public-web
+   - **VPC:** vpc-test001
+   - **Điểm:** 443
+   - **Dịch vụ:** HTTPS
+   - **Mức độ nguy hiểm:** WARNING (WARNING = INFO)
+   - **Nguồn:** 0.0.0.0/0
+   - **Mô tả:** HTTPS port 443 cho phép truy cập từ bất kỳ nguồn nào.
+
+#### 2. Đánh Giá Mức Độ Rủi Ro
+
+- **SSH (port 22):** Có nguy cơ rất cao do cho phép truy cập từ bất kỳ nguồn nào. Đây là một lỗ hổng rất phổ biến và nguy hiểm.
+- **RDP (port 3389):** Cung cấp quyền truy cập từ bất kỳ nguồn nào cũng rất nguy hiểm, giống như SSH. Đây cũng là một lỗ hổng lớn.
+- **MySQL (port 3306):** Cho phép truy cập từ bất kỳ nguồn nào, mặc dù mức độ nguy hiểm thấp hơn so với SSH và RDP. Tuy nhiên, vẫn cần được chú ý.
+- **HTTPS (port 443):** Cho phép truy cập từ bất kỳ nguồn nào, nhưng mức độ nguy hiểm thấp hơn so với các dịch vụ khác.
+
+#### 3. Giải Thích Các Nguy cơ Bao Mat
+
+- **SSH:** Dùng để xác thực vào hệ thống từ xa. Nếu cho phép truy cập từ bất kỳ nguồn nào, có thể dẫn đến tình trạng bị đánh cắp tài khoản và quyền truy cập, gây ra thiệt hại lớn về tài chính và uy tín.
+- **RDP:** Cũng tương tự như SSH. Nó cung cấp quyền truy cập vào hệ thống từ xa, nếu được cho phép truy cập từ bất kỳ nguồn nào, có thể dẫn đến việc đánh cắp tài khoản và quyền truy cập.
+- **MySQL:** Tương tự, cho phép truy cập từ bất kỳ nguồn nào có thể dẫn đến tình trạng tài khoản bị đánh cắp và quyền truy cập bị mất.
+- **HTTPS:** Mặc dù mức độ nguy hiểm thấp hơn, nhưng vẫn có nguy cơ bị đánh cắp thông tin từ trang web được truy cập qua HTTPS.
+
+#### 4. Đề Xuất Biện Pháp Khác Phức
+
+- **Giới hạn IP:** Khuyến nghị sử dụng giới hạn IP để hạn chế truy cập từ các nguồn không xác định. Đảm bảo chỉ cho phép các IP được xác thực và cho phép vào.
+- **Thiết lập ACLs:** Thêm hoặc thay đổi các ACLs để chỉ cho phép các dịch vụ cần thiết truy cập vào các dịch vụ.
+- **Khóa SSH:** Sử dụng việc đăng nhập chỉ qua SSH có mật khẩu và sau đó chuyển sang việc sử dụng SSH keys.
+- **Tắt các dịch vụ không cần thiết:** Đảm bảo chỉ duy trì các dịch vụ cần thiết hoạt động và tắt các dịch vụ không cần thiết để giảm thiểu rủi ro.
+
+#### 5. Kết Luận
+
+Dựa trên các phát hiện của chúng tôi, chúng tôi khuyến nghị các biện pháp khác phục cần được thực hiện để đảm bảo an ninh mạng của hệ thống. Đặc biệt, cần kiểm soát quyền truy cập vào các dịch vụ như SSH, RDP và MySQL để giảm thiểu rủi ro tiềm ẩn. Tương tự, việc kiểm soát truy cập vào các dịch vụ như HTTPS cũng cần được thực hiện.

@@ -1,0 +1,97 @@
+{
+    "region": "ap-southeast-2",
+    "data_type": "SIMULATED_TEST",
+    "vpcs": [
+        {
+            "VpcId": "vpc-test001",
+            "CidrBlock": "10.0.0.0/16"
+        }
+    ],
+    "security_groups": [
+        {
+            "GroupId": "sg-test-ssh",
+            "GroupName": "test-ssh-public",
+            "VpcId": "vpc-test001",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 22,
+                    "ToPort": 22,
+                    "IpRanges": [
+                        {
+                            "CidrIp": "10.0.0.0/24"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-test-rdp",
+            "GroupName": "test-rdp-public",
+            "VpcId": "vpc-test001",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 3389,
+                    "ToPort": 3389,
+                    "IpRanges": [
+                        {
+                            "CidrIp": "10.0.0.0/24"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-test-mysql",
+            "GroupName": "test-mysql-public",
+            "VpcId": "vpc-test001",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 3306,
+                    "ToPort": 3306,
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-test-web",
+            "GroupName": "test-public-web",
+            "VpcId": "vpc-test001",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 443,
+                    "ToPort": 443,
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "GroupId": "sg-test-postgresql",
+            "GroupName": "test-postgresql-public",
+            "VpcId": "vpc-test001",
+            "IpPermissions": [
+                {
+                    "IpProtocol": "tcp",
+                    "FromPort": 5432,
+                    "ToPort": 5432,
+                    "IpRanges": [
+                        {
+                            "CidrIp": "0.0.0.0/0"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

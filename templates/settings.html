@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Cài đặt hệ thống AWS</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer
+            src="{{ url_for('static', filename='js/settings.js') }}">
+    </script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Cài đặt hệ thống</h2>
+            <span class="status" id="settings-status">
+                Đang kiểm tra...
+            </span>
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+                <h1>Cài đặt hệ thống</h1>
+                <p>
+                    Quản lý thông tin môi trường,
+                    kết nối AWS và mô hình trí tuệ nhân tạo.
+                </p>
+            </div>
+
+            <div class="data-info">
+                <p>Thời gian kiểm tra:
+                    <strong id="checked-at">--</strong>
+                </p>
+                <p>
+                    Chế độ kiểm toán chỉ đọc.
+                    Không tự động thay đổi cấu hình AWS.
+                </p>
+                <p id="settings-error"
+                   class="error-text"></p>
+            </div>
+
+            <div class="cards">
+
+                <div class="card">
+                    <p>Kết nối AWS STS</p>
+                    <h2 id="aws-status">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Kết nối Ollama</p>
+                    <h2 id="ollama-status">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Mô hình AI</p>
+                    <h2 id="model-status">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Ground Truth 3.0</p>
+                    <h2 id="ground-status">--</h2>
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Thông tin môi trường hệ thống</h3>
+
+                <div class="table-wrapper">
+                    <table class="resource-table">
+                        <thead>
+                            <tr>
+                                <th>Thành phần</th>
+                                <th>Thông tin cấu hình</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="system-table"></tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Cấu hình kết nối AWS</h3>
+
+                <div class="finding-detail-info">
+
+                    <p>Region:
+                        <strong id="aws-region">--</strong>
+                    </p>
+
+                    <p>Account ID:
+                        <strong id="aws-account">--</strong>
+                    </p>
+
+                    <p id="aws-message"></p>
+
+                </div>
+
+                <p class="finding-warning">
+                    Hệ thống không hiển thị Access Key
+                    hoặc Secret Key.
+                    Kết nối STS không thay thế việc
+                    kiểm tra toàn bộ quyền IAM.
+                </p>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Cấu hình trí tuệ nhân tạo</h3>
+
+                <div class="finding-detail-info">
+
+                    <p>AI Backend:
+                        <strong>Ollama</strong>
+                    </p>
+
+                    <p>Mô hình:
+                        <strong id="ai-model">--</strong>
+                    </p>
+
+                    <p id="ai-message"></p>
+
+                </div>
+
+                <p class="finding-warning">
+                    AI hỗ trợ phân tích và đề xuất.
+                    Không tự động thực hiện khắc phục.
+                </p>
+
+            </div>
+
+            <!-- KIEM TOAN AWS TU DONG -->
+
+            <div class="panel resource-panel">
+
+                <h3>Kiểm toán AWS tự động</h3>
+
+                <div class="finding-detail-info">
+
+                    <p>Trạng thái Scheduler:
+                        <strong id="scheduler-status">
+                            Đang tải...
+                        </strong>
+                    </p>
+
+                    <p>Trạng thái lịch kiểm toán:
+                        <strong id="scheduler-enabled">
+                            --
+                        </strong>
+                    </p>
+
+                    <p>Lần kiểm toán tiếp theo:
+                        <strong id="scheduler-next-run">
+                            --
+                        </strong>
+                    </p>
+
+                    <p>Audit Engine:
+                        <strong id="scheduler-engine-version">
+                            --
+                        </strong>
+                    </p>
+
+                    <p>AI Validator:
+                        <strong id="scheduler-validator-version">
+                            --
+                        </strong>
+                    </p>
+
+                    <p>Audit Ground Truth:
+                        <strong id="scheduler-audit-gt">
+                            --
+                        </strong>
+                    </p>
+
+                    <p>AI Ground Truth:
+                        <strong id="scheduler-ai-gt">
+                            --
+                        </strong>
+                    </p>
+
+                    <p>Múi giờ:
+                        <strong>Việt Nam (UTC+7)</strong>
+                    </p>
+
+                </div>
+
+                <form id="scheduler-form"
+                      style="margin-top:20px;">
+
+                    <fieldset id="scheduler-controls"
+                              disabled
+                              style="border:none;
+                                     padding:0;
+                                     margin:0;">
+
+                        <label style="display:flex;
+                                      align-items:center;
+                                      gap:10px;
+                                      margin-bottom:20px;">
+
+                            <input type="checkbox"
+                                   id="scheduler-toggle"
+                                   style="width:18px;
+                                          height:18px;">
+
+                            Bật kiểm toán AWS tự động
+
+                        </label>
+
+                        <label for="scheduler-time">
+                            Thời gian kiểm toán hằng ngày:
+                        </label>
+
+                        <input type="time"
+                               id="scheduler-time"
+                               value="09:30"
+                               required
+                               style="padding:10px;
+                                      margin-left:10px;
+                                      border:1px solid #cbd5e1;
+                                      border-radius:6px;">
+
+                        <div style="display:flex;
+                                    gap:12px;
+                                    flex-wrap:wrap;
+                                    margin-top:20px;">
+
+                            <button id="save-scheduler"
+                                    type="submit"
+                                    style="background:#2563eb;
+                                           color:white;
+                                           border:none;
+                                           padding:12px 20px;
+                                           border-radius:6px;
+                                           cursor:pointer;">
+
+                                Lưu lịch kiểm toán
+
+                            </button>
+
+                            <button id="refresh-scheduler"
+                                    type="button"
+                                    style="background:#64748b;
+                                           color:white;
+                                           border:none;
+                                           padding:12px 20px;
+                                           border-radius:6px;
+                                           cursor:pointer;">
+
+                                Làm mới trạng thái
+
+                            </button>
+
+                        </div>
+
+                    </fieldset>
+
+                </form>
+
+                <p id="scheduler-message"
+                   role="status"
+                   style="margin-top:15px;"></p>
+
+                <p id="scheduler-error"
+                   class="error-text"
+                   role="alert"></p>
+
+                <p class="finding-warning"
+                   style="margin-top:20px;">
+
+                    Kiểm toán tự động sử dụng quy trình
+                    thu thập dữ liệu AWS, kiểm toán bảo mật,
+                    phân tích AI, kiểm chứng AI,
+                    lưu Snapshot và SQL Server.
+
+                    Hệ thống không tự động thay đổi
+                    cấu hình AWS.
+
+                    Máy tính và dịch vụ Flask phải
+                    hoạt động tại thời điểm kiểm toán.
+
+                </p>
+
+            </div>
+
+            <!-- KET THUC KIEM TOAN TU DONG -->
+
+            <div class="panel resource-panel">
+
+                <h3>Kiểm tra trạng thái dịch vụ</h3>
+
+                <p>
+                    Kiểm tra lại kết nối AWS STS,
+                    Ollama và môi trường hệ thống.
+                </p>
+
+                <button id="refresh-settings"
+                        type="button"
+                        style="background:#2563eb;
+                               color:white;
+                               border:none;
+                               padding:12px 20px;
+                               border-radius:6px;
+                               cursor:pointer;
+                               margin-top:15px;">
+                    Kiểm tra lại kết nối
+                </button>
+
+            </div>
+
+<div class="panel resource-panel">
+
+    <h3>Đổi mật khẩu tài khoản</h3>
+
+    <form id="change-password-form"
+          class="password-change-form">
+
+        <input type="hidden"
+               id="password-csrf-token"
+               value="{{ session.get('csrf_token') }}">
+
+        <div class="password-field">
+
+            <label for="current-password">
+                Mật khẩu hiện tại
+            </label>
+
+            <input type="password"
+                   id="current-password"
+                   placeholder="Nhập mật khẩu hiện tại"
+                   autocomplete="current-password"
+                   maxlength="1024"
+                   required>
+
+        </div>
+
+        <div class="password-field">
+
+            <label for="new-password">
+                Mật khẩu mới
+            </label>
+
+            <input type="password"
+                   id="new-password"
+                   placeholder="Nhập mật khẩu mới"
+                   autocomplete="new-password"
+                   minlength="12"
+                   maxlength="1024"
+                   required>
+
+        </div>
+
+        <div class="password-field">
+
+            <label for="confirm-password">
+                Xác nhận mật khẩu mới
+            </label>
+
+            <input type="password"
+                   id="confirm-password"
+                   placeholder="Nhập lại mật khẩu mới"
+                   autocomplete="new-password"
+                   minlength="12"
+                   maxlength="1024"
+                   required>
+
+        </div>
+
+        <label class="password-visibility">
+
+            <input type="checkbox"
+                   id="show-change-password">
+
+            Hiển thị mật khẩu
+
+        </label>
+
+        <p class="note">
+            Mật khẩu mới phải có ít nhất 12 ký tự
+            và khác mật khẩu hiện tại.
+        </p>
+
+        <button type="submit"
+                id="change-password-button"
+                disabled>
+
+            Đổi mật khẩu
+
+        </button>
+
+        <p id="password-change-message"
+           role="status"
+           aria-live="polite"></p>
+
+    </form>
+
+</div>
+
+        </section>
+
+    </main>
+<script defer
+        src="{{ url_for('static', filename='js/change_password.js') }}">
+</script>
+</body>
+</html>

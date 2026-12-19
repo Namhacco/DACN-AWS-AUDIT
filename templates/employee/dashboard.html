@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Employee Dashboard - AWS Security Audit</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/account.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Employee Dashboard</h2>
+
+            <span class="status" id="connection-status">
+                Đang tải dữ liệu...
+            </span>
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+                <h1>Xin chào, {{ current_user.full_name }}</h1>
+
+                <p>
+                    Không gian vận hành AWS: theo dõi kết quả kiểm toán,
+                    phát hiện bảo mật và các khuyến nghị AI trong phạm vi
+                    được cấp quyền.
+                </p>
+            </div>
+
+            <div class="panels">
+
+                <div class="panel">
+
+                    <h3>Quyền được cấp</h3>
+
+                    <p class="note">
+                        Vai trò: <strong id="account-role">--</strong>
+                    </p>
+
+                    <ul id="account-features" class="feature-list">
+                        <li class="empty-state">Đang tải...</li>
+                    </ul>
+
+                    <p class="note">
+                        Quyền do Quản trị viên cấp và được kiểm tra ở máy chủ
+                        trên mọi yêu cầu.
+                    </p>
+
+                </div>
+
+                <div class="panel">
+
+                    <h3>Hoạt động gần đây của bạn</h3>
+
+                    <div id="account-activities" class="activity-list">
+                        <div class="empty-state">Đang tải...</div>
+                    </div>
+
+                    <p id="account-error" class="error-text" role="alert"></p>
+
+                </div>
+
+            </div>
+
+            {% include 'partials/dashboard_overview.html' %}
+
+        </section>
+
+    </main>
+
+</body>
+</html>

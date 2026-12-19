@@ -1,0 +1,2368 @@
+[
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-0155a255bbb4556ff",
+        "GroupName": "default",
+        "VpcId": "vpc-04720a9e17315e18a",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "3604777e835a528540e21bfecb2b7e0e4ce3e335c110a94723c1f987977bc55b",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-005",
+        "GroupId": "sg-093abdd17e6230d43",
+        "GroupName": "dacn-test-postgresql",
+        "VpcId": "vpc-006ac5dce705ddc3e",
+        "Direction": "inbound",
+        "Protocol": "tcp",
+        "FromPort": 5432,
+        "ToPort": 5432,
+        "Port": 5432,
+        "Service": "PostgreSQL",
+        "Severity": "HIGH",
+        "RiskScore": 80,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc PostgreSQL cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+        "FindingId": "1a6fbd5773c8f850e658f4626d30fd1bccb89d9f7bfd5ce079bb56ca49c6a43e",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "PostgreSQL public exposure",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "inbound",
+                    "actual": "inbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "tcp",
+                    "actual": "tcp",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "RANGE_CONTAINS",
+                    "expected": 5432,
+                    "actual_from": 5432,
+                    "actual_to": 5432,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Restrict PostgreSQL database access",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 80,
+                "maximum": 90
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 30,
+                    "maximum": 30,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 30,
+                    "maximum": 30,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 5,
+                    "maximum": 15,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "HIGH",
+            "maximum_severity": "CRITICAL",
+            "requires_context_review": false,
+            "legacy_score": 80,
+            "legacy_severity": "HIGH",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 80,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 30,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 30,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "PostgreSQL"
+                },
+                "traffic_direction": {
+                    "score": 15,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "inbound"
+                },
+                "permission_scope": {
+                    "score": 5,
+                    "max_score": 20,
+                    "reason": "Single port",
+                    "evidence": {
+                        "protocol": "tcp",
+                        "from_port": 5432,
+                        "to_port": 5432
+                    }
+                }
+            },
+            "legacy_score": 80,
+            "legacy_severity": "HIGH",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 80,
+            "score_severity": "HIGH",
+            "requires_context_review": false,
+            "assessment_status": "RULE_MATCHED",
+            "status": "PROVISIONAL",
+            "reason": "Matched configuration risk criteria"
+        },
+        "PotentialImpact": "Unauthorized database access or data exposure if reachable",
+        "RemediationSteps": [
+            "Identify trusted application sources",
+            "Restrict TCP port 5432",
+            "Use trusted security group references where applicable"
+        ],
+        "VerificationCriteria": [
+            "Confirm the matching unrestricted permission is removed or restricted",
+            "Check that required legitimate access remains available",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-093abdd17e6230d43",
+        "GroupName": "dacn-test-postgresql",
+        "VpcId": "vpc-006ac5dce705ddc3e",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "202196a2a7fc72cf91945f34a277c9f17f4725391db4c88a12500dc402a83b91",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-0fe73afdcd56e68f2",
+        "GroupName": "dacn-app-trusted-sg",
+        "VpcId": "vpc-006ac5dce705ddc3e",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "786a0530c61889b79bacbab442e9da93521fb6f75c4a70efd7c4431a59fadde4",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-00283807a8acff58e",
+        "GroupName": "audit-safe-sg",
+        "VpcId": "vpc-05327bcdd21971e2c",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "bd59f9371f3b417a82a82419ef2dc6159d27dfdbc574e09767ece00cc037bb2a",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-0b4e8e7995999db15",
+        "GroupName": "audit-test-sg",
+        "VpcId": "vpc-05327bcdd21971e2c",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "ccbc7def728abea7482ebc3b7e014ae3f43b2be13ba2d330eebb3ec497d6dcd0",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-080c615b284f273f4",
+        "GroupName": "dacn-test-mysql",
+        "VpcId": "vpc-006ac5dce705ddc3e",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "7d9f1b71b5906eea74bdbc865a6345e48d69ad69b7934db4b58896185d442bdb",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-07249cb48c74518eb",
+        "GroupName": "default",
+        "VpcId": "vpc-006ac5dce705ddc3e",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "4ce9191fc4fde3b13334cc07edb3f37d141d5e0b0b7e88449d61b60cfb0785c2",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-098de1b7527d2cbe1",
+        "GroupName": "dacn-test-rdp",
+        "VpcId": "vpc-006ac5dce705ddc3e",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "b6e6ebc8ee6254f40545f58097268d40a3d3a0197758fbdecc5f87a55a07a1db",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-0831fcf1d32b7d519",
+        "GroupName": "dacn-test-ssh",
+        "VpcId": "vpc-006ac5dce705ddc3e",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "e1f3530b31ff78b71f92260bc4816e05121e4bde91555fbe32cb6120a708ada0",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-0cf76d2ec02b0a521",
+        "GroupName": "default",
+        "VpcId": "vpc-05327bcdd21971e2c",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "8b8934e8854c587fc0aeae5434de41b6b314fb08373582a61c66e54b862c4541",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-008",
+        "GroupId": "sg-0af75d0803cf52b38",
+        "GroupName": "dacn-test-https",
+        "VpcId": "vpc-006ac5dce705ddc3e",
+        "Direction": "inbound",
+        "Protocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "Port": 443,
+        "Service": "HTTPS",
+        "Severity": "INFO",
+        "RiskScore": 10,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc HTTPS cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai. Cần đánh giá nhu cầu cung cấp dịch vụ công khai.",
+        "FindingId": "3b529024a6d6f32b6ec0a3bdbb20538b78b9ce0c9c434a1b9c5967c6d2199c82",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Public HTTPS service",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "inbound",
+                    "actual": "inbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "tcp",
+                    "actual": "tcp",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "RANGE_CONTAINS",
+                    "expected": 443,
+                    "actual_from": 443,
+                    "actual_to": 443,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review public HTTPS exposure",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 10,
+                "maximum": 20
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 0,
+                    "maximum": 0,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 0,
+                    "maximum": 0,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 5,
+                    "maximum": 15,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "INFO",
+            "maximum_severity": "INFO",
+            "requires_context_review": true,
+            "legacy_score": 10,
+            "legacy_severity": "INFO",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 10,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 0,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 5,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "HTTPS"
+                },
+                "traffic_direction": {
+                    "score": 0,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "inbound"
+                },
+                "permission_scope": {
+                    "score": 5,
+                    "max_score": 20,
+                    "reason": "Single port",
+                    "evidence": {
+                        "protocol": "tcp",
+                        "from_port": 443,
+                        "to_port": 443
+                    }
+                }
+            },
+            "legacy_score": 10,
+            "legacy_severity": "INFO",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 10,
+            "score_severity": "INFO",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Potential exposure if TLS or application security is incorrectly configured",
+        "RemediationSteps": [
+            "Confirm the business requirement for public HTTPS",
+            "Review TLS configuration",
+            "Verify certificate validity"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    },
+    {
+        "RuleId": "SG-009",
+        "GroupId": "sg-0af75d0803cf52b38",
+        "GroupName": "dacn-test-https",
+        "VpcId": "vpc-006ac5dce705ddc3e",
+        "Direction": "outbound",
+        "Protocol": "-1",
+        "FromPort": null,
+        "ToPort": null,
+        "Port": null,
+        "Service": "ALL",
+        "Severity": "REVIEW",
+        "RiskScore": 50,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc cho phép tất cả giao thức và lưu lượng đi ra đến mọi địa chỉ IP đích thuộc dải CIDR công khai. Cần đánh giá nhu cầu kết nối thực tế.",
+        "FindingId": "6c0fbb53a988186cbc3287c251693ee63b9aec85aaf6d37ca8d480c545dc981c",
+        "AuditEngineVersion": "3.0",
+        "GroundTruthVersion": "3.0",
+        "RuleName": "Unrestricted outbound traffic",
+        "DetectionEvidence": {
+            "matched": true,
+            "match_operator": "ALL",
+            "checks": {
+                "direction": {
+                    "expected": "outbound",
+                    "actual": "outbound",
+                    "matched": true
+                },
+                "protocol": {
+                    "expected": "-1",
+                    "actual": "-1",
+                    "matched": true
+                },
+                "port": {
+                    "operator": "ANY",
+                    "expected": null,
+                    "actual_from": null,
+                    "actual_to": null,
+                    "matched": true
+                },
+                "cidr": {
+                    "expected": [
+                        "0.0.0.0/0",
+                        "::/0"
+                    ],
+                    "actual_matched": [
+                        "0.0.0.0/0"
+                    ],
+                    "matched": true
+                }
+            },
+            "matched_sources": [
+                "0.0.0.0/0"
+            ]
+        },
+        "SecurityObjective": "Review outbound access using least privilege",
+        "RiskPolicy": {
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "model_version": "1.1",
+            "classification_version": "1.0",
+            "formula": "E + S + D + P",
+            "status": "PROVISIONAL",
+            "max_score": 100,
+            "score_range": {
+                "minimum": 50,
+                "maximum": 50
+            },
+            "component_ranges": {
+                "exposure": {
+                    "minimum": 10,
+                    "maximum": 10,
+                    "max_score": 30
+                },
+                "service_sensitivity": {
+                    "minimum": 15,
+                    "maximum": 15,
+                    "max_score": 35
+                },
+                "traffic_direction": {
+                    "minimum": 5,
+                    "maximum": 5,
+                    "max_score": 15
+                },
+                "permission_scope": {
+                    "minimum": 20,
+                    "maximum": 20,
+                    "max_score": 20
+                }
+            },
+            "baseline_severity": "MEDIUM",
+            "maximum_severity": "MEDIUM",
+            "requires_context_review": true,
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskAssessment": {
+            "model_version": "1.1",
+            "method": "ADDITIVE_CONFIGURATION_RISK",
+            "status": "PROVISIONAL",
+            "formula": "E + S + D + P",
+            "score": 50,
+            "max_score": 100,
+            "components": {
+                "exposure": {
+                    "score": 10,
+                    "max_score": 30,
+                    "reason": "Public exposure adjusted by service policy",
+                    "evidence": [
+                        "0.0.0.0/0"
+                    ]
+                },
+                "service_sensitivity": {
+                    "score": 15,
+                    "max_score": 35,
+                    "reason": "Project service sensitivity policy",
+                    "evidence": "ALL"
+                },
+                "traffic_direction": {
+                    "score": 5,
+                    "max_score": 15,
+                    "reason": "Traffic direction adjusted by service policy",
+                    "evidence": "outbound"
+                },
+                "permission_scope": {
+                    "score": 20,
+                    "max_score": 20,
+                    "reason": "All protocols",
+                    "evidence": {
+                        "protocol": "-1",
+                        "from_port": null,
+                        "to_port": null
+                    }
+                }
+            },
+            "legacy_score": 50,
+            "legacy_severity": "REVIEW",
+            "limitations": [
+                "Internal project scoring model",
+                "Not a CVSS score",
+                "Not an attack probability",
+                "Actual reachability is not assessed",
+                "Actual business impact is not assessed"
+            ]
+        },
+        "RiskClassification": {
+            "classification_version": "1.0",
+            "score": 50,
+            "score_severity": "MEDIUM",
+            "requires_context_review": true,
+            "assessment_status": "REVIEW",
+            "status": "PROVISIONAL",
+            "reason": "Operational context must be assessed"
+        },
+        "PotentialImpact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+        "RemediationSteps": [
+            "Identify required outbound connections",
+            "Review destination and protocol requirements",
+            "Restrict outbound access where operationally feasible"
+        ],
+        "VerificationCriteria": [
+            "Review and document the operational requirement",
+            "Verify the relevant configuration after any approved changes",
+            "Run a new audit and compare findings"
+        ],
+        "Limitations": [
+            "Security group configuration assessment only",
+            "Matches unrestricted IPv4 or IPv6 CIDRs",
+            "Does not establish actual network reachability",
+            "Does not establish successful exploitation",
+            "Does not measure actual business impact"
+        ],
+        "References": []
+    }
+]

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Báo cáo kiểm toán AWS</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer
+            src="{{ url_for('static', filename='js/reports.js') }}">
+    </script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <h2>Báo cáo kiểm toán</h2>
+
+            <span class="status" id="reports-status">
+                Đang tải dữ liệu...
+            </span>
+
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+
+                <h1>Báo cáo kiểm toán AWS</h1>
+
+                <p>
+                    Quản lý, xem và tải báo cáo
+                    kiểm toán bảo mật AWS.
+                </p>
+
+            </div>
+
+            <div class="data-info">
+
+                <p>Nguồn: Snapshot AWS (LIVE)</p>
+
+                <p>
+                    Phiên đang sử dụng:
+                    <strong id="active-run">--</strong>
+                </p>
+
+                <p>
+                    Chỉ cung cấp báo cáo từ các
+                    Snapshot đã được kiểm chứng.
+                </p>
+
+                <p class="diagnosis-text">
+                    CRITICAL (Legacy): rule-based count
+                    retained for historical compatibility.
+                    Engine 3.0 reports include calculated
+                    risk and context review separately.
+                </p>
+
+                <p id="reports-error"
+                   class="error-text"></p>
+
+            </div>
+
+            <div class="cards">
+
+                <div class="card">
+                    <p>Tổng số báo cáo</p>
+                    <h2 id="total-reports">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Báo cáo đã kiểm chứng</p>
+                    <h2 id="verified-reports"
+                        style="color:#16a34a">--</h2>
+                </div>
+
+                <div class="card">
+    <p>Định dạng báo cáo</p>
+    <h2>HTML / PDF</h2>
+</div>
+
+                <div class="card">
+                    <p>Nguồn dữ liệu</p>
+                    <h2>LIVE</h2>
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Danh sách báo cáo kiểm toán</h3>
+
+                <div class="resource-filters">
+
+                    <input type="text"
+                           id="report-search"
+                           placeholder="Run ID, Region, Engine, Validator...">
+
+                    <select id="report-filter">
+
+                        <option value="">
+                            Tất cả báo cáo
+                        </option>
+
+                        <option value="active">
+                            Phiên đang sử dụng
+                        </option>
+
+                        <option value="history">
+                            Phiên lịch sử
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <p id="display-count"
+                   class="finding-count"></p>
+
+                <div class="table-wrapper">
+
+                    <table class="resource-table">
+
+                        <thead>
+
+                            <tr>
+                                <th>Run ID</th>
+                                <th>Thời gian</th>
+                                <th>Region</th>
+                                <th>Audit Engine</th>
+                                <th>AI Validator</th>
+                                <th>Audit Ground Truth</th>
+                                <th>AI Ground Truth</th>
+                                <th>Phát hiện</th>
+                                <th>CRITICAL (Legacy)</th>
+                                <th>AI đạt yêu cầu</th>
+                                <th>Dung lượng</th>
+                                <th>Toàn vẹn</th>
+                                <th>Thao tác</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="reports-table"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Nội dung báo cáo</h3>
+
+                <p class="diagnosis-text">
+                    Báo cáo được tạo từ dữ liệu kiểm toán
+                    đã lưu trong từng Snapshot.
+                </p>
+
+                <ul class="diagnosis-text">
+
+                    <li>Thông tin tài nguyên AWS.</li>
+
+                    <li>Danh sách sai lệch cấu hình.</li>
+
+                    <li>Mức độ và điểm rủi ro.</li>
+
+                    <li>Phân tích nguyên nhân bằng AI.</li>
+
+                    <li>Đề xuất phương án khắc phục.</li>
+
+                    <li>Kết quả kiểm chứng nội dung AI.</li>
+
+                    <li>Thông tin tính toàn vẹn dữ liệu.</li>
+
+                </ul>
+
+                <p class="finding-warning">
+                    Báo cáo phản ánh cấu hình tại thời điểm
+                    thu thập dữ liệu, không phải trạng thái
+                    giám sát thời gian thực.
+                    Người quản trị cần đánh giá khuyến nghị
+                    trước khi thay đổi cấu hình AWS.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
+

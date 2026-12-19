@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard - AWS Security Audit</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer
+            src="{{ url_for('static', filename='js/dashboard.js') }}">
+    </script>
+    <script defer src="{{ url_for('static', filename='js/admin_common.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/admin_overview.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Admin Dashboard</h2>
+
+            <span class="status" id="connection-status">
+                Đang tải dữ liệu...
+            </span>
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+                <h1>Kiểm toán bảo mật AWS</h1>
+
+                <p>
+                    Hệ thống kiểm toán cấu hình mạng
+                    và bảo mật ứng dụng trí tuệ nhân tạo.
+                </p>
+            </div>
+
+            <div class="section-header">
+                <h2>Quản trị hệ thống</h2>
+                <a class="detail-button" href="{{ url_for('admin.users_page') }}">Quản lý người dùng</a>
+            </div>
+
+            <div class="cards admin-cards">
+                <div class="card">
+                    <p>Tài khoản hoạt động</p>
+                    <h2 id="ov-users">--</h2>
+                    <span class="note" id="ov-users-detail"></span>
+                </div>
+                <div class="card">
+                    <p>AWS Accounts / Regions</p>
+                    <h2 id="ov-aws">--</h2>
+                    <span class="note" id="ov-aws-detail"></span>
+                </div>
+                <div class="card">
+                    <p>Cảnh báo chưa xử lý</p>
+                    <h2 id="ov-alerts">--</h2>
+                    <span class="note">Trạng thái NEW</span>
+                </div>
+                <div class="card">
+                    <p>Đăng nhập thất bại (24h)</p>
+                    <h2 id="ov-login-fail">--</h2>
+                    <span class="note" id="ov-login-detail"></span>
+                </div>
+            </div>
+
+            <div class="panels">
+
+                <div class="panel">
+                    <h3>Lịch sử các lần kiểm toán</h3>
+                    <div class="table-wrapper">
+                        <table class="resource-table">
+                            <thead>
+                                <tr>
+                                    <th>Thời điểm</th>
+                                    <th>Account / Region</th>
+                                    <th>VPC</th>
+                                    <th>SG</th>
+                                    <th>Findings</th>
+                                    <th>Critical</th>
+                                    <th>High</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ov-timeline"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>Hoạt động người dùng gần đây</h3>
+                    <div id="ov-activity" class="activity-list">
+                        <div class="empty-state">Đang tải...</div>
+                    </div>
+                    <p class="note">
+                        <a href="{{ url_for('admin.activity_page') }}">Xem toàn bộ nhật ký hoạt động →</a>
+                    </p>
+                    <p id="ov-error" class="error-text" role="alert"></p>
+                </div>
+
+            </div>
+
+            {% include 'partials/dashboard_overview.html' %}
+
+        </section>
+
+    </main>
+
+</body>
+</html>
+
+
+
+
+

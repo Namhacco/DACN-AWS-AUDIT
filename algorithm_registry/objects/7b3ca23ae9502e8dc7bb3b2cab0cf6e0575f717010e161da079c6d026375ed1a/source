@@ -1,0 +1,133 @@
+
+import re
+from ipaddress import ip_network
+
+
+REQUIRED_FIELDS = (
+    "RuleId",
+    "FindingId",
+    "GroupId",
+    "Direction",
+    "Protocol",
+    "FromPort",
+    "ToPort",
+    "Port",
+    "Service",
+    "Severity",
+    "RiskScore",
+    "Sources",
+    "Issue"
+)
+
+
+def build_diagnosis_context(finding):
+    if not isinstance(finding, dict):
+        raise ValueError("Finding must be a dictionary.")
+
+    missing = [
+        field for field in REQUIRED_FIELDS
+        if field not in finding
+    ]
+
+    if missing:
+        raise ValueError(
+            "Missing fields: " + ", ".join(missing)
+        )
+
+    context = {
+        field: finding[field]
+        for field in REQUIRED_FIELDS
+    }
+
+    text_fields = (
+        "RuleId",
+        "FindingId",
+        "GroupId",
+        "Direction",
+        "Protocol",
+        "Service",
+        "Severity",
+        "Issue"
+    )
+
+    for field in text_fields:
+        value = context[field]
+
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(
+                f"Invalid text field: {field}"
+            )
+
+    if not re.fullmatch(
+        r"SG-00[1-9]", context["RuleId"]
+    ):
+        raise ValueError("Invalid RuleId.")
+
+    if not re.fullmatch(
+        r"[a-f0-9]{64}", context["FindingId"]
+    ):
+        raise ValueError("Invalid FindingId.")
+
+    if context["Direction"] not in (
+        "inbound", "outbound"
+    ):
+        raise ValueError("Invalid Direction.")
+
+    if context["Severity"] not in (
+        "CRITICAL", "HIGH", "REVIEW", "INFO"
+    ):
+        raise ValueError("Invalid Severity.")
+
+    score = context["RiskScore"]
+
+    if type(score) is not int or not 0 <= score <= 100:
+        raise ValueError("Invalid RiskScore.")
+
+    for field in ("FromPort", "ToPort", "Port"):
+        value = context[field]
+
+        if value is not None:
+            if type(value) is not int or not 0 <= value <= 65535:
+                raise ValueError(
+                    f"Invalid port field: {field}"
+                )
+
+    if context["Protocol"] == "-1":
+        if any(
+            context[field] is not None
+            for field in ("FromPort", "ToPort", "Port")
+        ):
+            raise ValueError(
+                "All Protocol must have null ports."
+            )
+
+    else:
+        start = context["FromPort"]
+        end = context["ToPort"]
+        port = context["Port"]
+
+        if None in (start, end, port):
+            raise ValueError("Missing TCP port information.")
+
+        if not start <= port <= end:
+            raise ValueError("Invalid port range.")
+
+    sources = context["Sources"]
+
+    if not isinstance(sources, list) or not sources:
+        raise ValueError("Invalid Sources.")
+
+    for source in sources:
+        if not isinstance(source, str):
+            raise ValueError("Invalid CIDR type.")
+
+        try:
+            ip_network(source, strict=True)
+        except ValueError as error:
+            raise ValueError(
+                f"Invalid CIDR: {source}"
+            ) from error
+
+    context["Sources"] = list(sources)
+
+    return context

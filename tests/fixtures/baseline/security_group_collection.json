@@ -1,0 +1,53 @@
+{
+    "account_id": "326204937233",
+    "attached_interface_count": 0,
+    "attached_interfaces": [],
+    "collection_completed_at": "2026-12-18T06:31:44.641866+00:00",
+    "collection_mode": "LIVE_AWS",
+    "collection_started_at": "2026-12-18T06:31:42.035921+00:00",
+    "description": "Security group for DACN drift and remediation testing",
+    "identity_arn": "arn:aws:iam::326204937233:user/dacn-limited-user",
+    "inbound_count": 1,
+    "manager_version": "1.0",
+    "outbound_count": 1,
+    "profile": "aws-audit",
+    "raw_rules": [
+        {
+            "CidrIpv4": "10.0.1.0/24",
+            "Description": "Approved baseline TCP 1443",
+            "FromPort": 1443,
+            "GroupId": "sg-087e28661b6edf339",
+            "GroupOwnerId": "326204937233",
+            "IpProtocol": "tcp",
+            "IsEgress": false,
+            "SecurityGroupRuleArn": "arn:aws:ec2:ap-southeast-2:326204937233:security-group-rule/sgr-00eb7ad219e282a2a",
+            "SecurityGroupRuleId": "sgr-00eb7ad219e282a2a",
+            "Tags": [],
+            "ToPort": 1443
+        },
+        {
+            "CidrIpv4": "10.0.1.0/24",
+            "Description": "Approved baseline TCP 1443",
+            "FromPort": 1443,
+            "GroupId": "sg-087e28661b6edf339",
+            "GroupOwnerId": "326204937233",
+            "IpProtocol": "tcp",
+            "IsEgress": true,
+            "SecurityGroupRuleArn": "arn:aws:ec2:ap-southeast-2:326204937233:security-group-rule/sgr-0c9cdb755f07a6597",
+            "SecurityGroupRuleId": "sgr-0c9cdb755f07a6597",
+            "Tags": [],
+            "ToPort": 1443
+        }
+    ],
+    "region": "ap-southeast-2",
+    "resource_id": "sg-087e28661b6edf339",
+    "resource_name": "dacn-drift-lab-sg",
+    "resource_type": "SECURITY_GROUP",
+    "tags": {
+        "Environment": "Lab",
+        "Name": "dacn-drift-lab-sg",
+        "Project": "DACN"
+    },
+    "total_rules": 2,
+    "vpc_id": "vpc-006ac5dce705ddc3e"
+}

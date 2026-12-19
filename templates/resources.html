@@ -1,0 +1,199 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Tài nguyên AWS</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer
+            src="{{ url_for('static', filename='js/resources.js') }}">
+    </script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Quản lý tài nguyên AWS</h2>
+            <span class="status" id="resource-status">
+                Đang tải dữ liệu...
+            </span>
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+                <h1>Tài nguyên mạng AWS</h1>
+                <p>
+                    Quản lý và tra cứu cấu hình
+                    VPC, Security Group.
+                </p>
+            </div>
+
+            <div class="data-info">
+                <p>Nguồn: Snapshot AWS đã kiểm chứng</p>
+                <p>Region: <strong id="region">--</strong></p>
+                <p>Run ID: <strong id="run-id">--</strong></p>
+
+                <p>Audit Engine:
+                    <strong id="audit-engine-version">--</strong>
+                </p>
+
+                <p>AI Validator:
+                    <strong id="ai-validator-version">--</strong>
+                </p>
+
+                <p>Audit Ground Truth:
+                    <strong id="audit-ground-truth-version">--</strong>
+                </p>
+
+                <p>AI Ground Truth:
+                    <strong id="ai-ground-truth-version">--</strong>
+                </p>
+                <p>Thời gian thu thập:
+                    <strong id="collected-at">--</strong>
+                </p>
+                <p>Tính toàn vẹn:
+                    <strong id="integrity">--</strong>
+                </p>
+                <p>Dữ liệu không phải giám sát thời gian thực.</p>
+                <p id="resource-error" class="error-text"></p>
+            </div>
+
+            <div class="cards">
+
+                <div class="card">
+                    <p>Tổng số VPC</p>
+                    <h2 id="vpc-count">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Tổng số Security Group</p>
+                    <h2 id="sg-count">--</h2>
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Danh sách VPC</h3>
+
+                <div class="table-wrapper">
+
+                    <table class="resource-table">
+                        <thead>
+                            <tr>
+                                <th>Tên VPC</th>
+                                <th>VPC ID</th>
+                                <th>IPv4 CIDR chính</th>
+                                <th>Trạng thái</th>
+                                <th>VPC mặc định</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="vpc-table"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Danh sách Security Group</h3>
+
+                <div class="resource-filters">
+
+                    <input id="sg-search"
+                           type="text"
+                           placeholder="Tìm tên hoặc Security Group ID">
+
+                    <select id="vpc-filter">
+                        <option value="">Tất cả VPC</option>
+                    </select>
+
+                </div>
+
+                <div class="table-wrapper">
+
+                    <table class="resource-table">
+                        <thead>
+                            <tr>
+                                <th>Tên Security Group</th>
+                                <th>Security Group ID</th>
+                                <th>VPC ID</th>
+                                <th>Inbound</th>
+                                <th>Outbound</th>
+                                <th>Chi tiết</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="sg-table"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel"
+                 id="sg-detail-panel" hidden>
+
+                <h3 id="sg-detail-title"></h3>
+
+                <p id="sg-description"></p>
+
+                <h4>Inbound Rules - Lưu lượng đi vào</h4>
+
+                <div class="table-wrapper">
+                    <table class="resource-table">
+                        <thead>
+                            <tr>
+                                <th>Giao thức</th>
+                                <th>Cổng / ICMP</th>
+                                <th>Nguồn</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inbound-table"></tbody>
+                    </table>
+                </div>
+
+                <h4>Outbound Rules - Lưu lượng đi ra</h4>
+
+                <div class="table-wrapper">
+                    <table class="resource-table">
+                        <thead>
+                            <tr>
+                                <th>Giao thức</th>
+                                <th>Cổng / ICMP</th>
+                                <th>Đích</th>
+                            </tr>
+                        </thead>
+                        <tbody id="outbound-table"></tbody>
+                    </table>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
+
+
+
+
+

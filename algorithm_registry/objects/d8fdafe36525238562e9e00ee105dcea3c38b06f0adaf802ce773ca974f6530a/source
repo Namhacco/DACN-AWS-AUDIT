@@ -1,0 +1,213 @@
+import json
+from pathlib import Path
+from audit.risk_scoring import calculate_risk
+from audit.risk_classification import classify_risk
+
+from audit.security_audit_engine import (
+    normalize_protocol,
+    get_public_sources,
+    build_finding
+)
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+GROUND_TRUTH_FILE = (
+    BASE_DIR / "ground_truth" /
+    "security_ground_truth_v3.json"
+)
+
+
+def load_ground_truth():
+    data = json.loads(
+        GROUND_TRUTH_FILE.read_text(
+            encoding="utf-8-sig"
+        )
+    )
+
+    if data.get("version") != "3.0":
+        raise ValueError("Invalid Ground Truth version")
+
+    rules = data["rules"]
+
+    if len(rules) != 9:
+        raise ValueError("Unexpected rule count")
+
+    return rules
+
+
+def evaluate_rule(permission, rule, direction):
+    criteria = rule["detection_criteria"]
+
+    protocol = normalize_protocol(
+        permission.get("IpProtocol", "")
+    )
+
+    start = permission.get("FromPort")
+    end = permission.get("ToPort")
+
+    sources = sorted(
+        set(get_public_sources(permission))
+        & set(criteria["cidrs"])
+    )
+
+    direction_match = (
+        direction == criteria["direction"]
+    )
+
+    protocol_match = (
+        protocol == criteria["protocol"]
+    )
+
+    port_mode = criteria["port_match"]
+
+    if port_mode == "ANY":
+        port_match = True
+
+    elif port_mode == "RANGE_CONTAINS":
+        port_match = (
+            start is not None
+            and end is not None
+            and start <= criteria["port"] <= end
+        )
+
+    else:
+        raise ValueError("Unsupported port match mode")
+
+    if criteria["match_operator"] != "ALL":
+        raise ValueError("Unsupported match operator")
+
+    if criteria["cidr_match"] != "ANY_OF":
+        raise ValueError("Unsupported CIDR match mode")
+
+    checks = {
+        "direction": {
+            "expected": criteria["direction"],
+            "actual": direction,
+            "matched": direction_match
+        },
+        "protocol": {
+            "expected": criteria["protocol"],
+            "actual": protocol,
+            "matched": protocol_match
+        },
+        "port": {
+            "operator": port_mode,
+            "expected": criteria["port"],
+            "actual_from": start,
+            "actual_to": end,
+            "matched": port_match
+        },
+        "cidr": {
+            "expected": criteria["cidrs"],
+            "actual_matched": sources,
+            "matched": bool(sources)
+        }
+    }
+
+    matched = all(
+        item["matched"]
+        for item in checks.values()
+    )
+
+    return {
+        "matched": matched,
+        "match_operator": "ALL",
+        "checks": checks,
+        "matched_sources": sources
+    }
+
+
+def audit_security_groups(security_groups):
+    rules = load_ground_truth()
+
+    findings = []
+    seen_ids = set()
+
+    directions = [
+        ("inbound", "IpPermissions"),
+        ("outbound", "IpPermissionsEgress")
+    ]
+
+    for group in security_groups:
+        for direction, field in directions:
+            for permission in group.get(field, []):
+                for rule in rules:
+                    evidence = evaluate_rule(
+                        permission,
+                        rule,
+                        direction
+                    )
+
+                    if not evidence["matched"]:
+                        continue
+
+                    finding = build_finding(
+                        group,
+                        permission,
+                        rule,
+                        direction,
+                        evidence["matched_sources"]
+                    )
+
+                    finding_id = finding["FindingId"]
+
+                    if finding_id in seen_ids:
+                        continue
+
+                    finding["AuditEngineVersion"] = "3.0"
+                    finding["GroundTruthVersion"] = "3.0"
+                    finding["RuleName"] = rule["rule_name"]
+                    finding["DetectionEvidence"] = evidence
+
+                    finding["SecurityObjective"] = (
+                        rule["security_objective"]
+                    )
+
+                    finding["RiskPolicy"] = (
+                        rule["risk_assessment"]
+                    )
+
+                    finding["RiskAssessment"] = (
+                        calculate_risk(finding)
+                    )
+
+                    finding["RiskClassification"] = (
+                        classify_risk(
+                            finding["RiskAssessment"]["score"],
+                            finding["RuleId"]
+                        )
+                    )
+
+                    finding["PotentialImpact"] = (
+                        rule["potential_impact"]
+                    )
+
+                    finding["RemediationSteps"] = (
+                        rule["remediation_steps"]
+                    )
+
+                    finding["VerificationCriteria"] = (
+                        rule["verification_criteria"]
+                    )
+
+                    finding["Limitations"] = (
+                        rule["limitations"]
+                    )
+
+                    finding["References"] = (
+                        rule["references"]
+                    )
+
+                    seen_ids.add(finding_id)
+                    findings.append(finding)
+
+    return findings
+
+
+if __name__ == "__main__":
+    rules = load_ground_truth()
+
+    print("AWS SECURITY AUDIT ENGINE 3.0")
+    print("GROUND TRUTH VERSION: 3.0")
+    print("TOTAL RULES:", len(rules))
+    print("ENGINE INITIALIZATION: PASS")

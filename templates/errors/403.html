@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Không có quyền truy cập - AWS Security Audit</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="error-page">
+
+    <main class="error-card" role="alert">
+        <p class="error-code">403</p>
+        <h1>Không có quyền truy cập</h1>
+        <p>
+            Tài khoản của bạn không được cấp quyền cho chức năng này.
+            Hành động đã được ghi vào nhật ký hệ thống.
+        </p>
+        {% if current_user %}
+        <a class="error-link" href="{{ url_for('index') }}">Quay về trang tổng quan</a>
+        {% else %}
+        <a class="error-link" href="{{ url_for('login') }}">Đăng nhập</a>
+        {% endif %}
+    </main>
+
+</body>
+</html>

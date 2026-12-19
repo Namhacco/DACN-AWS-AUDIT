@@ -1,0 +1,272 @@
+
+import json
+import hashlib
+import ipaddress
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
+GROUND_TRUTH_FILE = (
+    BASE_DIR / "ground_truth" /
+    "security_ground_truth_v2.json"
+)
+
+
+ISSUE_DESCRIPTIONS = {
+    "SG-001": (
+        "Quy tắc SSH cho phép lưu lượng đi vào "
+        "từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai."
+    ),
+
+    "SG-002": (
+        "Quy tắc RDP cho phép lưu lượng đi vào "
+        "từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai."
+    ),
+
+    "SG-003": (
+        "Quy tắc cho phép tất cả giao thức "
+        "và lưu lượng đi vào từ mọi địa chỉ IP "
+        "thuộc dải CIDR công khai."
+    ),
+
+    "SG-004": (
+        "Quy tắc MySQL cho phép lưu lượng đi vào "
+        "từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai."
+    ),
+
+    "SG-005": (
+        "Quy tắc PostgreSQL cho phép lưu lượng đi vào "
+        "từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai."
+    ),
+
+    "SG-006": (
+        "Quy tắc Microsoft SQL Server cho phép "
+        "lưu lượng đi vào từ mọi địa chỉ IP nguồn "
+        "thuộc dải CIDR công khai."
+    ),
+
+    "SG-007": (
+        "Quy tắc HTTP cho phép lưu lượng đi vào "
+        "từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai. "
+        "Cần đánh giá nhu cầu cung cấp dịch vụ công khai."
+    ),
+
+    "SG-008": (
+        "Quy tắc HTTPS cho phép lưu lượng đi vào "
+        "từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai. "
+        "Cần đánh giá nhu cầu cung cấp dịch vụ công khai."
+    ),
+
+    "SG-009": (
+        "Quy tắc cho phép tất cả giao thức "
+        "và lưu lượng đi ra đến mọi địa chỉ IP đích "
+        "thuộc dải CIDR công khai. "
+        "Cần đánh giá nhu cầu kết nối thực tế."
+    )
+}
+
+
+def load_ground_truth():
+    data = json.loads(
+        GROUND_TRUTH_FILE.read_text(
+            encoding="utf-8-sig"
+        )
+    )
+
+    if data.get("version") != "2.0":
+        raise ValueError(
+            "Phiên bản bộ quy tắc chuẩn không hợp lệ"
+        )
+
+    return data["rules"]
+
+
+def normalize_protocol(protocol):
+    protocol = str(protocol).lower()
+
+    if protocol == "6":
+        return "tcp"
+
+    if protocol == "17":
+        return "udp"
+
+    return protocol
+
+
+def get_public_sources(permission):
+    sources = set()
+
+    fields = [
+        ("IpRanges", "CidrIp"),
+        ("Ipv6Ranges", "CidrIpv6")
+    ]
+
+    for range_field, cidr_field in fields:
+        for item in permission.get(range_field, []):
+            cidr = item.get(cidr_field)
+
+            if not cidr:
+                continue
+
+            network = ipaddress.ip_network(
+                cidr, strict=False
+            )
+
+            if network.prefixlen == 0:
+                sources.add(str(network))
+
+    return sorted(sources)
+
+
+def matches_rule(permission, rule, direction):
+    if rule["direction"] != direction:
+        return False
+
+    protocol = normalize_protocol(
+        permission.get("IpProtocol", "")
+    )
+
+    expected_protocol = rule["protocol"]
+
+    if protocol != expected_protocol:
+        return False
+
+    if expected_protocol == "-1":
+        return True
+
+    port = rule["port"]
+
+    start = permission.get("FromPort")
+    end = permission.get("ToPort")
+
+    if start is None or end is None:
+        return False
+
+    return start <= port <= end
+
+
+def create_finding_id(finding):
+    identity = {
+        "GroupId": finding["GroupId"],
+        "VpcId": finding["VpcId"],
+        "RuleId": finding["RuleId"],
+        "Direction": finding["Direction"],
+        "Protocol": finding["Protocol"],
+        "FromPort": finding["FromPort"],
+        "ToPort": finding["ToPort"],
+        "Sources": finding["Sources"]
+    }
+
+    raw = json.dumps(
+        identity,
+        sort_keys=True,
+        ensure_ascii=False
+    )
+
+    return hashlib.sha256(
+        raw.encode("utf-8")
+    ).hexdigest()
+
+
+def build_finding(
+    security_group,
+    permission,
+    rule,
+    direction,
+    sources
+):
+    protocol = normalize_protocol(
+        permission.get("IpProtocol", "")
+    )
+
+    finding = {
+        "RuleId": rule["rule_id"],
+        "GroupId": security_group.get("GroupId"),
+        "GroupName": security_group.get("GroupName"),
+        "VpcId": security_group.get("VpcId"),
+        "Direction": direction,
+        "Protocol": protocol,
+        "FromPort": permission.get("FromPort"),
+        "ToPort": permission.get("ToPort"),
+        "Port": rule["port"],
+        "Service": rule["service"],
+        "Severity": rule["severity"],
+        "RiskScore": rule["risk_score"],
+        "Sources": sources,
+        "Issue": ISSUE_DESCRIPTIONS[rule["rule_id"]]
+    }
+
+    finding["FindingId"] = create_finding_id(
+        finding
+    )
+
+    return finding
+
+
+def audit_security_groups(security_groups):
+    rules = load_ground_truth()
+
+    findings = []
+    seen_ids = set()
+
+    directions = [
+        ("inbound", "IpPermissions"),
+        ("outbound", "IpPermissionsEgress")
+    ]
+
+    for security_group in security_groups:
+        for direction, field in directions:
+            permissions = security_group.get(
+                field, []
+            )
+
+            for permission in permissions:
+                public_sources = get_public_sources(
+                    permission
+                )
+
+                if not public_sources:
+                    continue
+
+                for rule in rules:
+                    if not matches_rule(
+                        permission,
+                        rule,
+                        direction
+                    ):
+                        continue
+
+                    sources = sorted(
+                        set(public_sources)
+                        & set(rule["public_cidrs"])
+                    )
+
+                    if not sources:
+                        continue
+
+                    finding = build_finding(
+                        security_group,
+                        permission,
+                        rule,
+                        direction,
+                        sources
+                    )
+
+                    finding_id = finding["FindingId"]
+
+                    if finding_id in seen_ids:
+                        continue
+
+                    seen_ids.add(finding_id)
+                    findings.append(finding)
+
+    return findings
+
+
+if __name__ == "__main__":
+    rules = load_ground_truth()
+
+    print("===== BỘ KIỂM TOÁN BẢO MẬT 2.0 =====")
+    print("Phiên bản bộ quy tắc chuẩn: 2.0")
+    print("Số quy tắc đã tải:", len(rules))
+    print("Khởi tạo bộ kiểm toán thành công")

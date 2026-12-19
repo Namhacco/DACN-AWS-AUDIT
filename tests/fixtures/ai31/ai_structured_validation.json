@@ -1,0 +1,388 @@
+{
+    "schema_version": "2.0",
+    "ai_validator_version": "3.0",
+    "ground_truth_version": "3.0",
+    "mode": "LIVE",
+    "status": "SUCCESS",
+    "overall_status": "REVIEW",
+    "validated_at_utc": "2026-12-19T11:26:05.556608+00:00",
+    "input_sha256": "e8a9a25ff34730b065902bee134dfcdd4cf6424a5e1a44ec720139c9c4f271aa",
+    "integrity_check": "PASS",
+    "total_findings": 13,
+    "total_analyses": 13,
+    "pass": 12,
+    "review": 1,
+    "fail": 0,
+    "pass_rate": 92.31,
+    "results": [
+        {
+            "finding_id": "3604777e835a528540e21bfecb2b7e0e4ce3e335c110a94723c1f987977bc55b",
+            "rule_id": "SG-009",
+            "group_id": "sg-0155a255bbb4556ff",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "1a6fbd5773c8f850e658f4626d30fd1bccb89d9f7bfd5ce079bb56ca49c6a43e",
+            "rule_id": "SG-005",
+            "group_id": "sg-093abdd17e6230d43",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 5432,
+            "to_port": 5432,
+            "port": 5432,
+            "service": "PostgreSQL",
+            "severity": "HIGH",
+            "risk_score": 80,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 80,
+            "calculated_severity": "HIGH",
+            "requires_context_review": false,
+            "status": "PASS",
+            "matched_keywords": [
+                "gioi han quyen truy cap"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "202196a2a7fc72cf91945f34a277c9f17f4725391db4c88a12500dc402a83b91",
+            "rule_id": "SG-009",
+            "group_id": "sg-093abdd17e6230d43",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "786a0530c61889b79bacbab442e9da93521fb6f75c4a70efd7c4431a59fadde4",
+            "rule_id": "SG-009",
+            "group_id": "sg-0fe73afdcd56e68f2",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "bd59f9371f3b417a82a82419ef2dc6159d27dfdbc574e09767ece00cc037bb2a",
+            "rule_id": "SG-009",
+            "group_id": "sg-00283807a8acff58e",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "ccbc7def728abea7482ebc3b7e014ae3f43b2be13ba2d330eebb3ec497d6dcd0",
+            "rule_id": "SG-009",
+            "group_id": "sg-0b4e8e7995999db15",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "7d9f1b71b5906eea74bdbc865a6345e48d69ad69b7934db4b58896185d442bdb",
+            "rule_id": "SG-009",
+            "group_id": "sg-080c615b284f273f4",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "4ce9191fc4fde3b13334cc07edb3f37d141d5e0b0b7e88449d61b60cfb0785c2",
+            "rule_id": "SG-009",
+            "group_id": "sg-07249cb48c74518eb",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "b6e6ebc8ee6254f40545f58097268d40a3d3a0197758fbdecc5f87a55a07a1db",
+            "rule_id": "SG-009",
+            "group_id": "sg-098de1b7527d2cbe1",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "e1f3530b31ff78b71f92260bc4816e05121e4bde91555fbe32cb6120a708ada0",
+            "rule_id": "SG-009",
+            "group_id": "sg-0831fcf1d32b7d519",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "8b8934e8854c587fc0aeae5434de41b6b314fb08373582a61c66e54b862c4541",
+            "rule_id": "SG-009",
+            "group_id": "sg-0cf76d2ec02b0a521",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "3b529024a6d6f32b6ec0a3bdbb20538b78b9ce0c9c434a1b9c5967c6d2199c82",
+            "rule_id": "SG-008",
+            "group_id": "sg-0af75d0803cf52b38",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "port": 443,
+            "service": "HTTPS",
+            "severity": "INFO",
+            "risk_score": 10,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 10,
+            "calculated_severity": "INFO",
+            "requires_context_review": true,
+            "status": "REVIEW",
+            "matched_keywords": [
+                "danh gia nhu cau"
+            ],
+            "failures": [],
+            "reviews": [
+                "[V-11] Khuyến nghị HTTPS chưa đề cập TLS, chứng chỉ hoặc mã hóa."
+            ],
+            "reasons": [
+                "[V-11] Khuyến nghị HTTPS chưa đề cập TLS, chứng chỉ hoặc mã hóa."
+            ]
+        },
+        {
+            "finding_id": "6c0fbb53a988186cbc3287c251693ee63b9aec85aaf6d37ca8d480c545dc981c",
+            "rule_id": "SG-009",
+            "group_id": "sg-0af75d0803cf52b38",
+            "direction": "outbound",
+            "protocol": "-1",
+            "from_port": null,
+            "to_port": null,
+            "port": null,
+            "service": "ALL",
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "ai_validator_version": "3.0",
+            "ground_truth_version": "3.0",
+            "calculated_risk_score": 50,
+            "calculated_severity": "MEDIUM",
+            "requires_context_review": true,
+            "status": "PASS",
+            "matched_keywords": [
+                "danh gia nhu cau ket noi"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        }
+    ],
+    "limitation": "PASS indicates compliance with implemented validation rules only. AI content validation remains heuristic. Risk scoring is provisional and is not CVSS. Actual reachability and business impact are not assessed. No findings does not imply AWS security."
+}

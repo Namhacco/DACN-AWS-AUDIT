@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Cảnh báo bảo mật AWS</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer
+            src="{{ url_for('static', filename='js/alerts.js') }}">
+    </script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <h2>Cảnh báo bảo mật</h2>
+
+            <span class="status" id="alerts-status">
+                Đang tải dữ liệu...
+            </span>
+
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+
+                <h1>Cảnh báo bảo mật AWS</h1>
+
+                <p>
+                    Theo dõi và quản lý các cảnh báo
+                    rủi ro bảo mật trên nền tảng AWS.
+                </p>
+
+            </div>
+
+            <div class="data-info">
+
+                <p>
+                    Nguồn dữ liệu:
+                    <strong id="alerts-source">--</strong>
+                </p>
+
+                <p>
+                    Cảnh báo được tạo tự động từ các
+                    phát hiện có mức độ CRITICAL và HIGH.
+                </p>
+
+                <p class="diagnosis-text">
+                    Engine 2.0: Legacy rule-based risk.
+                    Engine 3.0: Calculated risk model
+                    (PROVISIONAL) for newly generated alerts.
+                </p>
+
+                <p class="diagnosis-text">
+                    Historical alert severity and message
+                    are preserved. Audit run versions do not
+                    retroactively change the alert risk basis.
+                </p>
+
+                <p id="alerts-error"
+                   class="error-text"></p>
+
+            </div>
+
+            <div class="cards">
+
+                <div class="card">
+                    <p>Tổng cảnh báo</p>
+                    <h2 id="total-alerts">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Nghiêm trọng</p>
+                    <h2 id="critical-count"
+                        style="color:#dc2626">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Rủi ro cao</p>
+                    <h2 id="high-count"
+                        style="color:#ea580c">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Chưa xác nhận</p>
+                    <h2 id="new-count"
+                        style="color:#ca8a04">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Đã xác nhận</p>
+                    <h2 id="acknowledged-count"
+                        style="color:#16a34a">--</h2>
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Danh sách cảnh báo bảo mật</h3>
+
+                <div class="resource-filters">
+
+                    <input type="text"
+                           id="alerts-search"
+                           placeholder="Tìm cảnh báo, Run ID, Security Group...">
+
+                    <select id="severity-filter">
+
+                        <option value="">
+                            Tất cả mức độ
+                        </option>
+
+                        <option value="CRITICAL">
+                            Nghiêm trọng
+                        </option>
+
+                        <option value="HIGH">
+                            Rủi ro cao
+                        </option>
+
+                    </select>
+
+                    <select id="status-filter">
+
+                        <option value="">
+                            Tất cả trạng thái
+                        </option>
+
+                        <option value="NEW">
+                            Chưa xác nhận
+                        </option>
+
+                        <option value="ACKNOWLEDGED">
+                            Đã xác nhận
+                        </option>
+
+                    </select>
+
+                    <button type="button"
+                            id="refresh-alerts"
+                            style="
+                                background:#2563eb;
+                                color:white;
+                                border:none;
+                                border-radius:6px;
+                                padding:10px 16px;
+                                cursor:pointer;
+                            ">
+                        Làm mới
+                    </button>
+
+                </div>
+
+                <p id="display-count"
+                   class="finding-count"></p>
+
+                <div class="table-wrapper">
+
+                    <table class="resource-table">
+
+                        <thead>
+
+                            <tr>
+                                <th>ID</th>
+                                <th>Cảnh báo</th>
+                                <th>Mức độ</th>
+                                <th>Audit Engine</th>
+                                <th>AI Validator</th>
+                                <th>Run ID</th>
+                                <th>Thời gian tạo</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="alerts-table"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel"
+                 id="alert-detail" hidden>
+
+                <h3>Chi tiết cảnh báo bảo mật</h3>
+
+                <div class="finding-detail-info">
+
+                    <p>ID cảnh báo:
+                        <strong id="detail-id"></strong>
+                    </p>
+
+                    <p>Tiêu đề:
+                        <strong id="detail-title"></strong>
+                    </p>
+
+                    <p>Mức độ:
+                        <strong id="detail-severity"></strong>
+                    </p>
+
+                    <p>Audit Engine:
+                        <strong id="detail-engine-version">
+                            --
+                        </strong>
+                    </p>
+
+                    <p>AI Validator:
+                        <strong id="detail-validator-version">
+                            --
+                        </strong>
+                    </p>
+
+                    <p>Run ID:
+                        <strong id="detail-run"></strong>
+                    </p>
+
+                    <p>Finding ID:
+                        <strong id="detail-finding"
+                                style="overflow-wrap:anywhere">
+                        </strong>
+                    </p>
+
+                    <p>Trạng thái:
+                        <strong id="detail-status"></strong>
+                    </p>
+
+                    <p>Thời gian tạo:
+                        <strong id="detail-created"></strong>
+                    </p>
+
+                    <p>Thời gian xác nhận:
+                        <strong id="detail-acknowledged"></strong>
+                    </p>
+
+                </div>
+
+                <h4>Nội dung cảnh báo</h4>
+
+                <p id="detail-message"
+                   class="diagnosis-text"
+                   style="white-space:pre-wrap;
+                          overflow-wrap:anywhere"></p>
+
+                <button type="button"
+                        id="acknowledge-button"
+                        style="
+                            background:#16a34a;
+                            color:white;
+                            border:none;
+                            border-radius:6px;
+                            padding:12px 18px;
+                            cursor:pointer;
+                        ">
+                    Xác nhận cảnh báo
+                </button>
+
+                <p id="action-message"
+                   role="status"></p>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Lưu ý về cảnh báo bảo mật</h3>
+
+                <p class="diagnosis-text">
+                    Cảnh báo được tạo từ kết quả kiểm toán
+                    cấu hình AWS và lưu trữ trong SQL Server.
+                    Mỗi cảnh báo gắn với một phiên kiểm toán
+                    và một phát hiện bảo mật cụ thể.
+                </p>
+
+                <p class="finding-warning">
+                    Xác nhận cảnh báo chỉ thể hiện người
+                    quản trị đã tiếp nhận thông tin.
+                    Điều này không đồng nghĩa với việc
+                    rủi ro đã được khắc phục.
+                    Cần thực hiện tái kiểm toán để kiểm tra
+                    cấu hình sau khi khắc phục.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

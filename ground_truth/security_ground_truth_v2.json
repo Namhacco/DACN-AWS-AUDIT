@@ -1,0 +1,158 @@
+
+{
+    "dataset_name": "AWS Network Security Ground Truth",
+    "version": "2.0",
+    "description": "Reference security rules for advanced AWS audit and AI validation",
+    "risk_score_type": "Internal project scoring",
+    "rules": [
+        {
+            "rule_id": "SG-001",
+            "service": "SSH",
+            "protocol": "tcp",
+            "port": 22,
+            "direction": "inbound",
+            "public_cidrs": ["0.0.0.0/0", "::/0"],
+            "severity": "CRITICAL",
+            "risk_score": 95,
+            "expected_recommendations": [
+                "gioi han ip",
+                "vpn",
+                "session manager"
+            ],
+            "forbidden_recommendations": [
+                "waf"
+            ]
+        },
+        {
+            "rule_id": "SG-002",
+            "service": "RDP",
+            "protocol": "tcp",
+            "port": 3389,
+            "direction": "inbound",
+            "public_cidrs": ["0.0.0.0/0", "::/0"],
+            "severity": "CRITICAL",
+            "risk_score": 95,
+            "expected_recommendations": [
+                "gioi han ip",
+                "vpn"
+            ],
+            "forbidden_recommendations": [
+                "waf"
+            ]
+        },
+        {
+            "rule_id": "SG-003",
+            "service": "ALL",
+            "protocol": "-1",
+            "port": null,
+            "direction": "inbound",
+            "public_cidrs": ["0.0.0.0/0", "::/0"],
+            "severity": "CRITICAL",
+            "risk_score": 95,
+            "expected_recommendations": [
+                "least privilege",
+                "gioi han port",
+                "gioi han protocol",
+                "gioi han nguon truy cap"
+            ],
+            "forbidden_recommendations": []
+        },
+        {
+            "rule_id": "SG-004",
+            "service": "MySQL",
+            "protocol": "tcp",
+            "port": 3306,
+            "direction": "inbound",
+            "public_cidrs": ["0.0.0.0/0", "::/0"],
+            "severity": "HIGH",
+            "risk_score": 80,
+            "expected_recommendations": [
+                "gioi han truy cap",
+                "private subnet",
+                "security group"
+            ],
+            "forbidden_recommendations": []
+        },
+        {
+            "rule_id": "SG-005",
+            "service": "PostgreSQL",
+            "protocol": "tcp",
+            "port": 5432,
+            "direction": "inbound",
+            "public_cidrs": ["0.0.0.0/0", "::/0"],
+            "severity": "HIGH",
+            "risk_score": 80,
+            "expected_recommendations": [
+                "gioi han truy cap",
+                "private subnet",
+                "security group"
+            ],
+            "forbidden_recommendations": []
+        },
+        {
+            "rule_id": "SG-006",
+            "service": "Microsoft SQL Server",
+            "protocol": "tcp",
+            "port": 1433,
+            "direction": "inbound",
+            "public_cidrs": ["0.0.0.0/0", "::/0"],
+            "severity": "HIGH",
+            "risk_score": 80,
+            "expected_recommendations": [
+                "gioi han truy cap",
+                "private subnet",
+                "security group"
+            ],
+            "forbidden_recommendations": []
+        },
+        {
+            "rule_id": "SG-007",
+            "service": "HTTP",
+            "protocol": "tcp",
+            "port": 80,
+            "direction": "inbound",
+            "public_cidrs": ["0.0.0.0/0", "::/0"],
+            "severity": "INFO",
+            "risk_score": 20,
+            "expected_recommendations": [
+                "kiem tra",
+                "https",
+                "muc dich"
+            ],
+            "forbidden_recommendations": []
+        },
+        {
+            "rule_id": "SG-008",
+            "service": "HTTPS",
+            "protocol": "tcp",
+            "port": 443,
+            "direction": "inbound",
+            "public_cidrs": ["0.0.0.0/0", "::/0"],
+            "severity": "INFO",
+            "risk_score": 10,
+            "expected_recommendations": [
+                "kiem tra",
+                "tls",
+                "chung chi"
+            ],
+            "forbidden_recommendations": []
+        },
+        {
+            "rule_id": "SG-009",
+            "service": "ALL",
+            "protocol": "-1",
+            "port": null,
+            "direction": "outbound",
+            "public_cidrs": ["0.0.0.0/0", "::/0"],
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "expected_recommendations": [
+                "kiem tra nhu cau ket noi",
+                "gioi han dich den",
+                "gioi han protocol",
+                "least privilege"
+            ],
+            "forbidden_recommendations": []
+        }
+    ]
+}

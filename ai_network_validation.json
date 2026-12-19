@@ -1,0 +1,25 @@
+{
+    "total_findings": 4,
+    "checks": [
+        {
+            "Port": 22,
+            "Service": "SSH",
+            "Status": "PASS",
+            "Message": "Tim thay noi dung khuyen nghi phu hop"
+        },
+        {
+            "Port": 3389,
+            "Service": "RDP",
+            "Status": "PASS",
+            "Message": "Tim thay noi dung khuyen nghi phu hop"
+        },
+        {
+            "Port": 3306,
+            "Service": "MySQL",
+            "Status": "PASS",
+            "Message": "Tim thay noi dung khuyen nghi phu hop"
+        }
+    ],
+    "warnings": [],
+    "note": "Kiem chung dua tren tu khoa va quy tac. PASS khong dam bao khuyen nghi AI hoan toan dung."
+}

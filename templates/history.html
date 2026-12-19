@@ -1,0 +1,291 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Lịch sử kiểm toán AWS</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer
+            src="{{ url_for('static', filename='js/history.js') }}">
+    </script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <h2>Lịch sử kiểm toán</h2>
+
+            <span class="status" id="history-status">
+                Đang tải dữ liệu...
+            </span>
+
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+
+                <h1>Lịch sử kiểm toán AWS</h1>
+
+                <p>
+                    Quản lý, tra cứu và theo dõi kết quả
+                    các phiên kiểm toán bảo mật AWS.
+                </p>
+
+            </div>
+
+            <div class="data-info">
+
+                <p>Nguồn: Lịch sử Snapshot AWS (LIVE)</p>
+
+                <p>Phiên đang sử dụng:
+                    <strong id="active-run">--</strong>
+                </p>
+
+                <p>
+                    Chỉ các Snapshot đã kiểm chứng
+                    mới được phép sử dụng.
+                </p>
+
+                <p id="history-error"
+                   class="error-text"></p>
+
+            </div>
+
+            <div class="cards">
+
+                <div class="card">
+                    <p>Tổng số phiên</p>
+                    <h2 id="total-snapshots">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Đã kiểm chứng</p>
+                    <h2 id="verified-count"
+                        style="color:#16a34a">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Phiên bản cũ</p>
+                    <h2 id="legacy-count"
+                        style="color:#ca8a04">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Không hợp lệ</p>
+                    <h2 id="invalid-count"
+                        style="color:#dc2626">--</h2>
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Danh sách phiên kiểm toán</h3>
+
+                <div class="resource-filters">
+
+                    <input type="text"
+                           id="history-search"
+                           placeholder="Run ID, Region, Engine, Validator...">
+
+                    <select id="history-filter">
+                        <option value="">Tất cả phiên</option>
+                        <option value="PASS">Đã kiểm chứng</option>
+                        <option value="LEGACY">Phiên bản cũ</option>
+                        <option value="INVALID">Không hợp lệ</option>
+                    </select>
+
+                </div>
+
+                <p id="display-count"
+                   class="finding-count"></p>
+
+                <div class="table-wrapper">
+
+                    <table class="resource-table">
+
+                        <thead>
+
+                            <tr>
+                                <th>Run ID</th>
+                                <th>Thời gian lưu</th>
+                                <th>Region</th>
+                                <th>Engine</th>
+                                <th>Validator</th>
+                                <th>VPC</th>
+                                <th>Security Group</th>
+                                <th>Phát hiện</th>
+                                <th>Nghiêm trọng</th>
+                                <th>AI đạt yêu cầu</th>
+                                <th>Tính toàn vẹn</th>
+                                <th>Trạng thái</th>
+                                <th>Chi tiết</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="history-table"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel"
+                 id="history-detail" hidden>
+
+                <h3>Chi tiết phiên kiểm toán</h3>
+
+                <div class="finding-detail-info">
+
+                    <p>Run ID:
+                        <strong id="detail-run"></strong>
+                    </p>
+
+                    <p>Region:
+                        <strong id="detail-region"></strong>
+                    </p>
+
+                    <p>Thời gian thu thập:
+                        <strong id="detail-collected"></strong>
+                    </p>
+
+                    <p>Thời gian lưu:
+                        <strong id="detail-saved"></strong>
+                    </p>
+
+                    <p>Tính toàn vẹn:
+                        <strong id="detail-integrity"></strong>
+                    </p>
+
+                    <p>Trạng thái Snapshot:
+                        <strong id="detail-status"></strong>
+                    </p>
+
+                    <p>Audit Engine:
+                        <strong id="detail-engine-version"></strong>
+                    </p>
+
+                    <p>AI Validator:
+                        <strong id="detail-validator-version"></strong>
+                    </p>
+
+                    <p>Audit Ground Truth:
+                        <strong id="detail-audit-gt"></strong>
+                    </p>
+
+                    <p>AI Ground Truth:
+                        <strong id="detail-ai-gt"></strong>
+                    </p>
+
+                </div>
+
+                <h4 id="detail-severity-heading">Phân bố mức độ rủi ro</h4>
+
+                <div class="cards">
+
+                    <div class="card">
+                        <p>Nghiêm trọng</p>
+                        <h2 id="detail-critical"
+                            style="color:#dc2626">--</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>Cao</p>
+                        <h2 id="detail-high"
+                            style="color:#ea580c">--</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>Cần xem xét</p>
+                        <h2 id="detail-review"
+                            style="color:#ca8a04">--</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>Thông tin</p>
+                        <h2 id="detail-info"
+                            style="color:#2563eb">--</h2>
+                    </div>
+
+                </div>
+
+                <h4>Kết quả kiểm chứng AI</h4>
+
+                <div class="cards">
+
+                    <div class="card">
+                        <p>Đạt yêu cầu</p>
+                        <h2 id="detail-ai-pass"
+                            style="color:#16a34a">--</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>Cần xem xét</p>
+                        <h2 id="detail-ai-review"
+                            style="color:#ca8a04">--</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>Không đạt</p>
+                        <h2 id="detail-ai-fail"
+                            style="color:#dc2626">--</h2>
+                    </div>
+
+                    <div class="card">
+                        <p>Tỷ lệ đạt yêu cầu</p>
+                        <h2 id="detail-ai-rate">--</h2>
+                    </div>
+
+                </div>
+
+                <p id="detail-message"
+                   class="finding-warning"></p>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Lưu ý về dữ liệu lịch sử</h3>
+
+                <p class="diagnosis-text">
+                    Snapshot lưu trữ kết quả kiểm toán tại
+                    thời điểm thu thập dữ liệu AWS.
+                    Các phiên lịch sử không phản ánh
+                    trạng thái AWS theo thời gian thực.
+                </p>
+
+                <p class="finding-warning">
+                    Snapshot phiên bản cũ chưa được kiểm chứng
+                    theo tiêu chuẩn 2.0 không được sử dụng
+                    để tái kiểm toán.
+                    Kết quả kiểm chứng AI không bảo đảm
+                    nội dung chính xác tuyệt đối.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
+
+
+
+

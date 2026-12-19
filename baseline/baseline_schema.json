@@ -1,0 +1,265 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "DACN Security Baseline Schema",
+    "description": "Versioned security group baseline for drift detection and remediation.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "schema_version",
+        "baseline_id",
+        "baseline_name",
+        "version",
+        "previous_version",
+        "account_id",
+        "region",
+        "resource_type",
+        "resource_id",
+        "resource_name",
+        "vpc_id",
+        "rules",
+        "created_by",
+        "created_at",
+        "approved_by",
+        "approved_at",
+        "status",
+        "auto_remediation",
+        "content_sha256"
+    ],
+    "properties": {
+        "schema_version": {
+            "const": "1.0"
+        },
+        "baseline_id": {
+            "type": "string",
+            "format": "uuid"
+        },
+        "baseline_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+        },
+        "version": {
+            "type": "integer",
+            "minimum": 1
+        },
+        "previous_version": {
+            "type": [
+                "integer",
+                "null"
+            ],
+            "minimum": 1
+        },
+        "account_id": {
+            "type": "string",
+            "pattern": "^[0-9]{12}$"
+        },
+        "region": {
+            "type": "string",
+            "minLength": 1
+        },
+        "resource_type": {
+            "const": "SECURITY_GROUP"
+        },
+        "resource_id": {
+            "type": "string",
+            "pattern": "^sg-[0-9a-f]+$"
+        },
+        "resource_name": {
+            "type": "string",
+            "minLength": 1
+        },
+        "vpc_id": {
+            "type": "string",
+            "pattern": "^vpc-[0-9a-f]+$"
+        },
+        "rules": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+                "$ref": "#/$defs/security_group_rule"
+            }
+        },
+        "created_by": {
+            "type": "string",
+            "minLength": 1
+        },
+        "created_at": {
+            "type": "string",
+            "format": "date-time"
+        },
+        "approved_by": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "minLength": 1
+        },
+        "approved_at": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "format": "date-time"
+        },
+        "status": {
+            "type": "string",
+            "enum": [
+                "DRAFT",
+                "APPROVED",
+                "ARCHIVED"
+            ]
+        },
+        "auto_remediation": {
+            "type": "boolean",
+            "default": false
+        },
+        "content_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+        }
+    },
+    "$defs": {
+        "security_group_rule": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+                "direction",
+                "protocol",
+                "from_port",
+                "to_port",
+                "target_type",
+                "target_value",
+                "description"
+            ],
+            "properties": {
+                "direction": {
+                    "type": "string",
+                    "enum": [
+                        "INBOUND",
+                        "OUTBOUND"
+                    ]
+                },
+                "protocol": {
+                    "type": "string",
+                    "enum": [
+                        "tcp",
+                        "udp",
+                        "icmp",
+                        "icmpv6",
+                        "-1"
+                    ]
+                },
+                "from_port": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": -1,
+                    "maximum": 65535
+                },
+                "to_port": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": -1,
+                    "maximum": 65535
+                },
+                "target_type": {
+                    "type": "string",
+                    "enum": [
+                        "CIDR_IPV4",
+                        "CIDR_IPV6",
+                        "SECURITY_GROUP",
+                        "PREFIX_LIST"
+                    ]
+                },
+                "target_value": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "description": {
+                    "type": "string",
+                    "maxLength": 255
+                },
+                "aws_rule_id": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "pattern": "^sgr-[0-9a-f]+$"
+                }
+            }
+        }
+    },
+    "allOf": [
+        {
+            "if": {
+                "properties": {
+                    "version": {
+                        "const": 1
+                    }
+                }
+            },
+            "then": {
+                "properties": {
+                    "previous_version": {
+                        "type": "null"
+                    }
+                }
+            },
+            "else": {
+                "properties": {
+                    "previous_version": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "properties": {
+                    "status": {
+                        "const": "APPROVED"
+                    }
+                }
+            },
+            "then": {
+                "properties": {
+                    "approved_by": {
+                        "type": "string"
+                    },
+                    "approved_at": {
+                        "type": "string"
+                    }
+                }
+            },
+            "else": {
+                "properties": {
+                    "auto_remediation": {
+                        "const": false
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "properties": {
+                    "status": {
+                        "const": "DRAFT"
+                    }
+                }
+            },
+            "then": {
+                "properties": {
+                    "approved_by": {
+                        "type": "null"
+                    },
+                    "approved_at": {
+                        "type": "null"
+                    }
+                }
+            }
+        }
+    ]
+}

@@ -1,0 +1,946 @@
+{
+    "dataset_name": "AWS Network Security Ground Truth",
+    "version": "3.0",
+    "description": "Extended security rules for explainable AWS security auditing and risk assessment",
+    "risk_score_type": "Internal additive configuration risk",
+    "rules": [
+        {
+            "rule_id": "SG-001",
+            "service": "SSH",
+            "protocol": "tcp",
+            "port": 22,
+            "direction": "inbound",
+            "public_cidrs": [
+                "0.0.0.0/0",
+                "::/0"
+            ],
+            "severity": "CRITICAL",
+            "risk_score": 95,
+            "expected_recommendations": [
+                "gioi han ip",
+                "vpn",
+                "session manager"
+            ],
+            "forbidden_recommendations": [
+                "waf"
+            ],
+            "rule_name": "SSH public exposure",
+            "security_objective": "Restrict remote administration access",
+            "potential_impact": "Unauthorized remote administration or credential attacks if the service is reachable",
+            "remediation_steps": [
+                "Identify authorized administration sources",
+                "Restrict TCP port 22 to approved sources",
+                "Consider VPN or AWS Systems Manager Session Manager where supported"
+            ],
+            "detection_criteria": {
+                "match_operator": "ALL",
+                "direction": "inbound",
+                "protocol": "tcp",
+                "port_match": "RANGE_CONTAINS",
+                "port": 22,
+                "cidr_match": "ANY_OF",
+                "cidrs": [
+                    "0.0.0.0/0",
+                    "::/0"
+                ]
+            },
+            "risk_assessment": {
+                "method": "ADDITIVE_CONFIGURATION_RISK",
+                "model_version": "1.1",
+                "classification_version": "1.0",
+                "formula": "E + S + D + P",
+                "status": "PROVISIONAL",
+                "max_score": 100,
+                "score_range": {
+                    "minimum": 95,
+                    "maximum": 100
+                },
+                "component_ranges": {
+                    "exposure": {
+                        "minimum": 30,
+                        "maximum": 30,
+                        "max_score": 30
+                    },
+                    "service_sensitivity": {
+                        "minimum": 35,
+                        "maximum": 35,
+                        "max_score": 35
+                    },
+                    "traffic_direction": {
+                        "minimum": 15,
+                        "maximum": 15,
+                        "max_score": 15
+                    },
+                    "permission_scope": {
+                        "minimum": 15,
+                        "maximum": 20,
+                        "max_score": 20
+                    }
+                },
+                "baseline_severity": "CRITICAL",
+                "maximum_severity": "CRITICAL",
+                "requires_context_review": false,
+                "legacy_score": 95,
+                "legacy_severity": "CRITICAL",
+                "limitations": [
+                    "Internal project scoring model",
+                    "Not a CVSS score",
+                    "Not an attack probability",
+                    "Actual reachability is not assessed",
+                    "Actual business impact is not assessed"
+                ]
+            },
+            "verification_criteria": [
+                "Confirm the matching unrestricted permission is removed or restricted",
+                "Check that required legitimate access remains available",
+                "Run a new audit and compare findings"
+            ],
+            "limitations": [
+                "Security group configuration assessment only",
+                "Matches unrestricted IPv4 or IPv6 CIDRs",
+                "Does not establish actual network reachability",
+                "Does not establish successful exploitation",
+                "Does not measure actual business impact"
+            ],
+            "references": []
+        },
+        {
+            "rule_id": "SG-002",
+            "service": "RDP",
+            "protocol": "tcp",
+            "port": 3389,
+            "direction": "inbound",
+            "public_cidrs": [
+                "0.0.0.0/0",
+                "::/0"
+            ],
+            "severity": "CRITICAL",
+            "risk_score": 95,
+            "expected_recommendations": [
+                "gioi han ip",
+                "vpn"
+            ],
+            "forbidden_recommendations": [
+                "waf"
+            ],
+            "rule_name": "RDP public exposure",
+            "security_objective": "Restrict remote desktop access",
+            "potential_impact": "Unauthorized remote desktop access if the service is reachable",
+            "remediation_steps": [
+                "Identify authorized administration networks",
+                "Restrict TCP port 3389 to approved sources",
+                "Consider private access through VPN"
+            ],
+            "detection_criteria": {
+                "match_operator": "ALL",
+                "direction": "inbound",
+                "protocol": "tcp",
+                "port_match": "RANGE_CONTAINS",
+                "port": 3389,
+                "cidr_match": "ANY_OF",
+                "cidrs": [
+                    "0.0.0.0/0",
+                    "::/0"
+                ]
+            },
+            "risk_assessment": {
+                "method": "ADDITIVE_CONFIGURATION_RISK",
+                "model_version": "1.1",
+                "classification_version": "1.0",
+                "formula": "E + S + D + P",
+                "status": "PROVISIONAL",
+                "max_score": 100,
+                "score_range": {
+                    "minimum": 95,
+                    "maximum": 100
+                },
+                "component_ranges": {
+                    "exposure": {
+                        "minimum": 30,
+                        "maximum": 30,
+                        "max_score": 30
+                    },
+                    "service_sensitivity": {
+                        "minimum": 35,
+                        "maximum": 35,
+                        "max_score": 35
+                    },
+                    "traffic_direction": {
+                        "minimum": 15,
+                        "maximum": 15,
+                        "max_score": 15
+                    },
+                    "permission_scope": {
+                        "minimum": 15,
+                        "maximum": 20,
+                        "max_score": 20
+                    }
+                },
+                "baseline_severity": "CRITICAL",
+                "maximum_severity": "CRITICAL",
+                "requires_context_review": false,
+                "legacy_score": 95,
+                "legacy_severity": "CRITICAL",
+                "limitations": [
+                    "Internal project scoring model",
+                    "Not a CVSS score",
+                    "Not an attack probability",
+                    "Actual reachability is not assessed",
+                    "Actual business impact is not assessed"
+                ]
+            },
+            "verification_criteria": [
+                "Confirm the matching unrestricted permission is removed or restricted",
+                "Check that required legitimate access remains available",
+                "Run a new audit and compare findings"
+            ],
+            "limitations": [
+                "Security group configuration assessment only",
+                "Matches unrestricted IPv4 or IPv6 CIDRs",
+                "Does not establish actual network reachability",
+                "Does not establish successful exploitation",
+                "Does not measure actual business impact"
+            ],
+            "references": []
+        },
+        {
+            "rule_id": "SG-003",
+            "service": "ALL",
+            "protocol": "-1",
+            "port": null,
+            "direction": "inbound",
+            "public_cidrs": [
+                "0.0.0.0/0",
+                "::/0"
+            ],
+            "severity": "CRITICAL",
+            "risk_score": 95,
+            "expected_recommendations": [
+                "least privilege",
+                "gioi han port",
+                "gioi han protocol",
+                "gioi han nguon truy cap"
+            ],
+            "forbidden_recommendations": [],
+            "rule_name": "Unrestricted inbound traffic",
+            "security_objective": "Enforce least privilege for inbound traffic",
+            "potential_impact": "Exposure of unnecessary network services if reachable",
+            "remediation_steps": [
+                "Identify required inbound services",
+                "Replace unrestricted inbound rules",
+                "Allow only required protocols, ports and sources"
+            ],
+            "detection_criteria": {
+                "match_operator": "ALL",
+                "direction": "inbound",
+                "protocol": "-1",
+                "port_match": "ANY",
+                "port": null,
+                "cidr_match": "ANY_OF",
+                "cidrs": [
+                    "0.0.0.0/0",
+                    "::/0"
+                ]
+            },
+            "risk_assessment": {
+                "method": "ADDITIVE_CONFIGURATION_RISK",
+                "model_version": "1.1",
+                "classification_version": "1.0",
+                "formula": "E + S + D + P",
+                "status": "PROVISIONAL",
+                "max_score": 100,
+                "score_range": {
+                    "minimum": 100,
+                    "maximum": 100
+                },
+                "component_ranges": {
+                    "exposure": {
+                        "minimum": 30,
+                        "maximum": 30,
+                        "max_score": 30
+                    },
+                    "service_sensitivity": {
+                        "minimum": 35,
+                        "maximum": 35,
+                        "max_score": 35
+                    },
+                    "traffic_direction": {
+                        "minimum": 15,
+                        "maximum": 15,
+                        "max_score": 15
+                    },
+                    "permission_scope": {
+                        "minimum": 20,
+                        "maximum": 20,
+                        "max_score": 20
+                    }
+                },
+                "baseline_severity": "CRITICAL",
+                "maximum_severity": "CRITICAL",
+                "requires_context_review": false,
+                "legacy_score": 95,
+                "legacy_severity": "CRITICAL",
+                "limitations": [
+                    "Internal project scoring model",
+                    "Not a CVSS score",
+                    "Not an attack probability",
+                    "Actual reachability is not assessed",
+                    "Actual business impact is not assessed"
+                ]
+            },
+            "verification_criteria": [
+                "Confirm the matching unrestricted permission is removed or restricted",
+                "Check that required legitimate access remains available",
+                "Run a new audit and compare findings"
+            ],
+            "limitations": [
+                "Security group configuration assessment only",
+                "Matches unrestricted IPv4 or IPv6 CIDRs",
+                "Does not establish actual network reachability",
+                "Does not establish successful exploitation",
+                "Does not measure actual business impact"
+            ],
+            "references": []
+        },
+        {
+            "rule_id": "SG-004",
+            "service": "MySQL",
+            "protocol": "tcp",
+            "port": 3306,
+            "direction": "inbound",
+            "public_cidrs": [
+                "0.0.0.0/0",
+                "::/0"
+            ],
+            "severity": "HIGH",
+            "risk_score": 80,
+            "expected_recommendations": [
+                "gioi han truy cap",
+                "private subnet",
+                "security group"
+            ],
+            "forbidden_recommendations": [],
+            "rule_name": "MySQL public exposure",
+            "security_objective": "Restrict MySQL database access",
+            "potential_impact": "Unauthorized database access or data exposure if reachable",
+            "remediation_steps": [
+                "Identify trusted application sources",
+                "Restrict TCP port 3306",
+                "Use trusted security group references where applicable"
+            ],
+            "detection_criteria": {
+                "match_operator": "ALL",
+                "direction": "inbound",
+                "protocol": "tcp",
+                "port_match": "RANGE_CONTAINS",
+                "port": 3306,
+                "cidr_match": "ANY_OF",
+                "cidrs": [
+                    "0.0.0.0/0",
+                    "::/0"
+                ]
+            },
+            "risk_assessment": {
+                "method": "ADDITIVE_CONFIGURATION_RISK",
+                "model_version": "1.1",
+                "classification_version": "1.0",
+                "formula": "E + S + D + P",
+                "status": "PROVISIONAL",
+                "max_score": 100,
+                "score_range": {
+                    "minimum": 80,
+                    "maximum": 90
+                },
+                "component_ranges": {
+                    "exposure": {
+                        "minimum": 30,
+                        "maximum": 30,
+                        "max_score": 30
+                    },
+                    "service_sensitivity": {
+                        "minimum": 30,
+                        "maximum": 30,
+                        "max_score": 35
+                    },
+                    "traffic_direction": {
+                        "minimum": 15,
+                        "maximum": 15,
+                        "max_score": 15
+                    },
+                    "permission_scope": {
+                        "minimum": 5,
+                        "maximum": 15,
+                        "max_score": 20
+                    }
+                },
+                "baseline_severity": "HIGH",
+                "maximum_severity": "CRITICAL",
+                "requires_context_review": false,
+                "legacy_score": 80,
+                "legacy_severity": "HIGH",
+                "limitations": [
+                    "Internal project scoring model",
+                    "Not a CVSS score",
+                    "Not an attack probability",
+                    "Actual reachability is not assessed",
+                    "Actual business impact is not assessed"
+                ]
+            },
+            "verification_criteria": [
+                "Confirm the matching unrestricted permission is removed or restricted",
+                "Check that required legitimate access remains available",
+                "Run a new audit and compare findings"
+            ],
+            "limitations": [
+                "Security group configuration assessment only",
+                "Matches unrestricted IPv4 or IPv6 CIDRs",
+                "Does not establish actual network reachability",
+                "Does not establish successful exploitation",
+                "Does not measure actual business impact"
+            ],
+            "references": []
+        },
+        {
+            "rule_id": "SG-005",
+            "service": "PostgreSQL",
+            "protocol": "tcp",
+            "port": 5432,
+            "direction": "inbound",
+            "public_cidrs": [
+                "0.0.0.0/0",
+                "::/0"
+            ],
+            "severity": "HIGH",
+            "risk_score": 80,
+            "expected_recommendations": [
+                "gioi han truy cap",
+                "private subnet",
+                "security group"
+            ],
+            "forbidden_recommendations": [],
+            "rule_name": "PostgreSQL public exposure",
+            "security_objective": "Restrict PostgreSQL database access",
+            "potential_impact": "Unauthorized database access or data exposure if reachable",
+            "remediation_steps": [
+                "Identify trusted application sources",
+                "Restrict TCP port 5432",
+                "Use trusted security group references where applicable"
+            ],
+            "detection_criteria": {
+                "match_operator": "ALL",
+                "direction": "inbound",
+                "protocol": "tcp",
+                "port_match": "RANGE_CONTAINS",
+                "port": 5432,
+                "cidr_match": "ANY_OF",
+                "cidrs": [
+                    "0.0.0.0/0",
+                    "::/0"
+                ]
+            },
+            "risk_assessment": {
+                "method": "ADDITIVE_CONFIGURATION_RISK",
+                "model_version": "1.1",
+                "classification_version": "1.0",
+                "formula": "E + S + D + P",
+                "status": "PROVISIONAL",
+                "max_score": 100,
+                "score_range": {
+                    "minimum": 80,
+                    "maximum": 90
+                },
+                "component_ranges": {
+                    "exposure": {
+                        "minimum": 30,
+                        "maximum": 30,
+                        "max_score": 30
+                    },
+                    "service_sensitivity": {
+                        "minimum": 30,
+                        "maximum": 30,
+                        "max_score": 35
+                    },
+                    "traffic_direction": {
+                        "minimum": 15,
+                        "maximum": 15,
+                        "max_score": 15
+                    },
+                    "permission_scope": {
+                        "minimum": 5,
+                        "maximum": 15,
+                        "max_score": 20
+                    }
+                },
+                "baseline_severity": "HIGH",
+                "maximum_severity": "CRITICAL",
+                "requires_context_review": false,
+                "legacy_score": 80,
+                "legacy_severity": "HIGH",
+                "limitations": [
+                    "Internal project scoring model",
+                    "Not a CVSS score",
+                    "Not an attack probability",
+                    "Actual reachability is not assessed",
+                    "Actual business impact is not assessed"
+                ]
+            },
+            "verification_criteria": [
+                "Confirm the matching unrestricted permission is removed or restricted",
+                "Check that required legitimate access remains available",
+                "Run a new audit and compare findings"
+            ],
+            "limitations": [
+                "Security group configuration assessment only",
+                "Matches unrestricted IPv4 or IPv6 CIDRs",
+                "Does not establish actual network reachability",
+                "Does not establish successful exploitation",
+                "Does not measure actual business impact"
+            ],
+            "references": []
+        },
+        {
+            "rule_id": "SG-006",
+            "service": "Microsoft SQL Server",
+            "protocol": "tcp",
+            "port": 1433,
+            "direction": "inbound",
+            "public_cidrs": [
+                "0.0.0.0/0",
+                "::/0"
+            ],
+            "severity": "HIGH",
+            "risk_score": 80,
+            "expected_recommendations": [
+                "gioi han truy cap",
+                "private subnet",
+                "security group"
+            ],
+            "forbidden_recommendations": [],
+            "rule_name": "SQL Server public exposure",
+            "security_objective": "Restrict Microsoft SQL Server access",
+            "potential_impact": "Unauthorized database access or data exposure if reachable",
+            "remediation_steps": [
+                "Identify trusted application sources",
+                "Restrict TCP port 1433",
+                "Use trusted security group references where applicable"
+            ],
+            "detection_criteria": {
+                "match_operator": "ALL",
+                "direction": "inbound",
+                "protocol": "tcp",
+                "port_match": "RANGE_CONTAINS",
+                "port": 1433,
+                "cidr_match": "ANY_OF",
+                "cidrs": [
+                    "0.0.0.0/0",
+                    "::/0"
+                ]
+            },
+            "risk_assessment": {
+                "method": "ADDITIVE_CONFIGURATION_RISK",
+                "model_version": "1.1",
+                "classification_version": "1.0",
+                "formula": "E + S + D + P",
+                "status": "PROVISIONAL",
+                "max_score": 100,
+                "score_range": {
+                    "minimum": 80,
+                    "maximum": 90
+                },
+                "component_ranges": {
+                    "exposure": {
+                        "minimum": 30,
+                        "maximum": 30,
+                        "max_score": 30
+                    },
+                    "service_sensitivity": {
+                        "minimum": 30,
+                        "maximum": 30,
+                        "max_score": 35
+                    },
+                    "traffic_direction": {
+                        "minimum": 15,
+                        "maximum": 15,
+                        "max_score": 15
+                    },
+                    "permission_scope": {
+                        "minimum": 5,
+                        "maximum": 15,
+                        "max_score": 20
+                    }
+                },
+                "baseline_severity": "HIGH",
+                "maximum_severity": "CRITICAL",
+                "requires_context_review": false,
+                "legacy_score": 80,
+                "legacy_severity": "HIGH",
+                "limitations": [
+                    "Internal project scoring model",
+                    "Not a CVSS score",
+                    "Not an attack probability",
+                    "Actual reachability is not assessed",
+                    "Actual business impact is not assessed"
+                ]
+            },
+            "verification_criteria": [
+                "Confirm the matching unrestricted permission is removed or restricted",
+                "Check that required legitimate access remains available",
+                "Run a new audit and compare findings"
+            ],
+            "limitations": [
+                "Security group configuration assessment only",
+                "Matches unrestricted IPv4 or IPv6 CIDRs",
+                "Does not establish actual network reachability",
+                "Does not establish successful exploitation",
+                "Does not measure actual business impact"
+            ],
+            "references": []
+        },
+        {
+            "rule_id": "SG-007",
+            "service": "HTTP",
+            "protocol": "tcp",
+            "port": 80,
+            "direction": "inbound",
+            "public_cidrs": [
+                "0.0.0.0/0",
+                "::/0"
+            ],
+            "severity": "INFO",
+            "risk_score": 20,
+            "expected_recommendations": [
+                "kiem tra",
+                "https",
+                "muc dich"
+            ],
+            "forbidden_recommendations": [],
+            "rule_name": "Public HTTP service",
+            "security_objective": "Review public HTTP exposure",
+            "potential_impact": "Unencrypted communication if sensitive data is transmitted over HTTP",
+            "remediation_steps": [
+                "Confirm the business requirement for public HTTP",
+                "Prefer HTTPS for sensitive communication",
+                "Review HTTP to HTTPS redirection"
+            ],
+            "detection_criteria": {
+                "match_operator": "ALL",
+                "direction": "inbound",
+                "protocol": "tcp",
+                "port_match": "RANGE_CONTAINS",
+                "port": 80,
+                "cidr_match": "ANY_OF",
+                "cidrs": [
+                    "0.0.0.0/0",
+                    "::/0"
+                ]
+            },
+            "risk_assessment": {
+                "method": "ADDITIVE_CONFIGURATION_RISK",
+                "model_version": "1.1",
+                "classification_version": "1.0",
+                "formula": "E + S + D + P",
+                "status": "PROVISIONAL",
+                "max_score": 100,
+                "score_range": {
+                    "minimum": 20,
+                    "maximum": 30
+                },
+                "component_ranges": {
+                    "exposure": {
+                        "minimum": 5,
+                        "maximum": 5,
+                        "max_score": 30
+                    },
+                    "service_sensitivity": {
+                        "minimum": 10,
+                        "maximum": 10,
+                        "max_score": 35
+                    },
+                    "traffic_direction": {
+                        "minimum": 0,
+                        "maximum": 0,
+                        "max_score": 15
+                    },
+                    "permission_scope": {
+                        "minimum": 5,
+                        "maximum": 15,
+                        "max_score": 20
+                    }
+                },
+                "baseline_severity": "INFO",
+                "maximum_severity": "LOW",
+                "requires_context_review": true,
+                "legacy_score": 20,
+                "legacy_severity": "INFO",
+                "limitations": [
+                    "Internal project scoring model",
+                    "Not a CVSS score",
+                    "Not an attack probability",
+                    "Actual reachability is not assessed",
+                    "Actual business impact is not assessed"
+                ]
+            },
+            "verification_criteria": [
+                "Review and document the operational requirement",
+                "Verify the relevant configuration after any approved changes",
+                "Run a new audit and compare findings"
+            ],
+            "limitations": [
+                "Security group configuration assessment only",
+                "Matches unrestricted IPv4 or IPv6 CIDRs",
+                "Does not establish actual network reachability",
+                "Does not establish successful exploitation",
+                "Does not measure actual business impact"
+            ],
+            "references": []
+        },
+        {
+            "rule_id": "SG-008",
+            "service": "HTTPS",
+            "protocol": "tcp",
+            "port": 443,
+            "direction": "inbound",
+            "public_cidrs": [
+                "0.0.0.0/0",
+                "::/0"
+            ],
+            "severity": "INFO",
+            "risk_score": 10,
+            "expected_recommendations": [
+                "kiem tra",
+                "tls",
+                "chung chi"
+            ],
+            "forbidden_recommendations": [],
+            "rule_name": "Public HTTPS service",
+            "security_objective": "Review public HTTPS exposure",
+            "potential_impact": "Potential exposure if TLS or application security is incorrectly configured",
+            "remediation_steps": [
+                "Confirm the business requirement for public HTTPS",
+                "Review TLS configuration",
+                "Verify certificate validity"
+            ],
+            "detection_criteria": {
+                "match_operator": "ALL",
+                "direction": "inbound",
+                "protocol": "tcp",
+                "port_match": "RANGE_CONTAINS",
+                "port": 443,
+                "cidr_match": "ANY_OF",
+                "cidrs": [
+                    "0.0.0.0/0",
+                    "::/0"
+                ]
+            },
+            "risk_assessment": {
+                "method": "ADDITIVE_CONFIGURATION_RISK",
+                "model_version": "1.1",
+                "classification_version": "1.0",
+                "formula": "E + S + D + P",
+                "status": "PROVISIONAL",
+                "max_score": 100,
+                "score_range": {
+                    "minimum": 10,
+                    "maximum": 20
+                },
+                "component_ranges": {
+                    "exposure": {
+                        "minimum": 0,
+                        "maximum": 0,
+                        "max_score": 30
+                    },
+                    "service_sensitivity": {
+                        "minimum": 5,
+                        "maximum": 5,
+                        "max_score": 35
+                    },
+                    "traffic_direction": {
+                        "minimum": 0,
+                        "maximum": 0,
+                        "max_score": 15
+                    },
+                    "permission_scope": {
+                        "minimum": 5,
+                        "maximum": 15,
+                        "max_score": 20
+                    }
+                },
+                "baseline_severity": "INFO",
+                "maximum_severity": "INFO",
+                "requires_context_review": true,
+                "legacy_score": 10,
+                "legacy_severity": "INFO",
+                "limitations": [
+                    "Internal project scoring model",
+                    "Not a CVSS score",
+                    "Not an attack probability",
+                    "Actual reachability is not assessed",
+                    "Actual business impact is not assessed"
+                ]
+            },
+            "verification_criteria": [
+                "Review and document the operational requirement",
+                "Verify the relevant configuration after any approved changes",
+                "Run a new audit and compare findings"
+            ],
+            "limitations": [
+                "Security group configuration assessment only",
+                "Matches unrestricted IPv4 or IPv6 CIDRs",
+                "Does not establish actual network reachability",
+                "Does not establish successful exploitation",
+                "Does not measure actual business impact"
+            ],
+            "references": []
+        },
+        {
+            "rule_id": "SG-009",
+            "service": "ALL",
+            "protocol": "-1",
+            "port": null,
+            "direction": "outbound",
+            "public_cidrs": [
+                "0.0.0.0/0",
+                "::/0"
+            ],
+            "severity": "REVIEW",
+            "risk_score": 50,
+            "expected_recommendations": [
+                "kiem tra nhu cau ket noi",
+                "gioi han dich den",
+                "gioi han protocol",
+                "least privilege"
+            ],
+            "forbidden_recommendations": [],
+            "rule_name": "Unrestricted outbound traffic",
+            "security_objective": "Review outbound access using least privilege",
+            "potential_impact": "Unnecessary external connectivity or potential data exfiltration if a workload is compromised",
+            "remediation_steps": [
+                "Identify required outbound connections",
+                "Review destination and protocol requirements",
+                "Restrict outbound access where operationally feasible"
+            ],
+            "detection_criteria": {
+                "match_operator": "ALL",
+                "direction": "outbound",
+                "protocol": "-1",
+                "port_match": "ANY",
+                "port": null,
+                "cidr_match": "ANY_OF",
+                "cidrs": [
+                    "0.0.0.0/0",
+                    "::/0"
+                ]
+            },
+            "risk_assessment": {
+                "method": "ADDITIVE_CONFIGURATION_RISK",
+                "model_version": "1.1",
+                "classification_version": "1.0",
+                "formula": "E + S + D + P",
+                "status": "PROVISIONAL",
+                "max_score": 100,
+                "score_range": {
+                    "minimum": 50,
+                    "maximum": 50
+                },
+                "component_ranges": {
+                    "exposure": {
+                        "minimum": 10,
+                        "maximum": 10,
+                        "max_score": 30
+                    },
+                    "service_sensitivity": {
+                        "minimum": 15,
+                        "maximum": 15,
+                        "max_score": 35
+                    },
+                    "traffic_direction": {
+                        "minimum": 5,
+                        "maximum": 5,
+                        "max_score": 15
+                    },
+                    "permission_scope": {
+                        "minimum": 20,
+                        "maximum": 20,
+                        "max_score": 20
+                    }
+                },
+                "baseline_severity": "MEDIUM",
+                "maximum_severity": "MEDIUM",
+                "requires_context_review": true,
+                "legacy_score": 50,
+                "legacy_severity": "REVIEW",
+                "limitations": [
+                    "Internal project scoring model",
+                    "Not a CVSS score",
+                    "Not an attack probability",
+                    "Actual reachability is not assessed",
+                    "Actual business impact is not assessed"
+                ]
+            },
+            "verification_criteria": [
+                "Review and document the operational requirement",
+                "Verify the relevant configuration after any approved changes",
+                "Run a new audit and compare findings"
+            ],
+            "limitations": [
+                "Security group configuration assessment only",
+                "Matches unrestricted IPv4 or IPv6 CIDRs",
+                "Does not establish actual network reachability",
+                "Does not establish successful exploitation",
+                "Does not measure actual business impact"
+            ],
+            "references": []
+        }
+    ],
+    "status": "DRAFT",
+    "previous_version": "2.0",
+    "metadata_status": "COMPLETE",
+    "references_status": "PENDING",
+    "risk_scoring_policy": {
+        "model_version": "1.1",
+        "method": "ADDITIVE_CONFIGURATION_RISK",
+        "formula": "E + S + D + P",
+        "maximum_score": 100,
+        "component_maximums": {
+            "exposure": 30,
+            "service_sensitivity": 35,
+            "traffic_direction": 15,
+            "permission_scope": 20
+        },
+        "implementation": "audit/risk_scoring.py",
+        "status": "PROVISIONAL"
+    },
+    "risk_classification_policy": {
+        "version": "1.0",
+        "implementation": "audit/risk_classification.py",
+        "thresholds": {
+            "CRITICAL": [
+                90,
+                100
+            ],
+            "HIGH": [
+                75,
+                89
+            ],
+            "MEDIUM": [
+                50,
+                74
+            ],
+            "LOW": [
+                25,
+                49
+            ],
+            "INFO": [
+                0,
+                24
+            ]
+        },
+        "context_review_rules": [
+            "SG-007",
+            "SG-008",
+            "SG-009"
+        ],
+        "status": "PROVISIONAL"
+    },
+    "risk_policy_status": "SYNCHRONIZED"
+}

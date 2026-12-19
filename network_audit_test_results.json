@@ -1,0 +1,59 @@
+[
+    {
+        "RuleId": "SG-004",
+        "GroupId": "sg-test-mysql",
+        "GroupName": "test-mysql-public",
+        "VpcId": "vpc-test001",
+        "Direction": "inbound",
+        "Protocol": "tcp",
+        "FromPort": 3306,
+        "ToPort": 3306,
+        "Port": 3306,
+        "Service": "MySQL",
+        "Severity": "HIGH",
+        "RiskScore": 80,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc MySQL cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+        "FindingId": "195ccec8a75c2381c42d960f4bc2ad615cae877d295f103909acae7677b97135"
+    },
+    {
+        "RuleId": "SG-008",
+        "GroupId": "sg-test-web",
+        "GroupName": "test-public-web",
+        "VpcId": "vpc-test001",
+        "Direction": "inbound",
+        "Protocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "Port": 443,
+        "Service": "HTTPS",
+        "Severity": "INFO",
+        "RiskScore": 10,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc HTTPS cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai. Cần đánh giá nhu cầu cung cấp dịch vụ công khai.",
+        "FindingId": "e4dcd3ddd1a0fcd20107cb091462ac462c3ddf0cd91dbfba9e5d58dd3cd42d65"
+    },
+    {
+        "RuleId": "SG-005",
+        "GroupId": "sg-test-postgresql",
+        "GroupName": "test-postgresql-public",
+        "VpcId": "vpc-test001",
+        "Direction": "inbound",
+        "Protocol": "tcp",
+        "FromPort": 5432,
+        "ToPort": 5432,
+        "Port": 5432,
+        "Service": "PostgreSQL",
+        "Severity": "HIGH",
+        "RiskScore": 80,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc PostgreSQL cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+        "FindingId": "d7388b7282501fa792f25b706a615e7f0a5712673431f0f4e66f1ca923c06c5e"
+    }
+]

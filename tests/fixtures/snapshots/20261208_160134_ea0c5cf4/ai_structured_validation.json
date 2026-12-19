@@ -1,0 +1,117 @@
+{
+    "schema_version": "2.0",
+    "ground_truth_version": "2.0",
+    "mode": "TEST",
+    "status": "SUCCESS",
+    "overall_status": "REVIEW",
+    "validated_at_utc": "2026-12-18T02:27:07.961085+00:00",
+    "input_sha256": "694ed57e81f894d6a370ed0f9e3a8fb63dc00f826a0f1876829cedd20bcb0f10",
+    "integrity_check": "PASS",
+    "total_findings": 4,
+    "total_analyses": 4,
+    "pass": 3,
+    "review": 1,
+    "fail": 0,
+    "pass_rate": 75.0,
+    "results": [
+        {
+            "finding_id": "ee44be01677acacea2b1acb08e0cf20875a6906cd57db8c407b684e702678e2b",
+            "rule_id": "SG-001",
+            "group_id": "sg-test-ssh",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 22,
+            "to_port": 22,
+            "port": 22,
+            "service": "SSH",
+            "severity": "CRITICAL",
+            "risk_score": 95,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "status": "PASS",
+            "matched_keywords": [
+                "gioi han quyen truy cap",
+                "mang dang tin cay"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "f7ab33d0ef739709635b40954de96467969f2e2ec0f4f67db296eea91f157d70",
+            "rule_id": "SG-002",
+            "group_id": "sg-test-rdp",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 3389,
+            "to_port": 3389,
+            "port": 3389,
+            "service": "RDP",
+            "severity": "CRITICAL",
+            "risk_score": 95,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "status": "PASS",
+            "matched_keywords": [
+                "gioi han quyen truy cap"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "195ccec8a75c2381c42d960f4bc2ad615cae877d295f103909acae7677b97135",
+            "rule_id": "SG-004",
+            "group_id": "sg-test-mysql",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 3306,
+            "to_port": 3306,
+            "port": 3306,
+            "service": "MySQL",
+            "severity": "HIGH",
+            "risk_score": 80,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "status": "PASS",
+            "matched_keywords": [
+                "gioi han quyen truy cap",
+                "security group"
+            ],
+            "failures": [],
+            "reviews": [],
+            "reasons": []
+        },
+        {
+            "finding_id": "e4dcd3ddd1a0fcd20107cb091462ac462c3ddf0cd91dbfba9e5d58dd3cd42d65",
+            "rule_id": "SG-008",
+            "group_id": "sg-test-web",
+            "direction": "inbound",
+            "protocol": "tcp",
+            "from_port": 443,
+            "to_port": 443,
+            "port": 443,
+            "service": "HTTPS",
+            "severity": "INFO",
+            "risk_score": 10,
+            "sources": [
+                "0.0.0.0/0"
+            ],
+            "status": "REVIEW",
+            "matched_keywords": [
+                "danh gia nhu cau"
+            ],
+            "failures": [],
+            "reviews": [
+                "[V-11] Khuyến nghị HTTPS chưa đề cập TLS, chứng chỉ hoặc mã hóa."
+            ],
+            "reasons": [
+                "[V-11] Khuyến nghị HTTPS chưa đề cập TLS, chứng chỉ hoặc mã hóa."
+            ]
+        }
+    ],
+    "limitation": "PASS chỉ thể hiện nội dung vượt qua các quy tắc kiểm chứng đã triển khai. Không phải bằng chứng AI chính xác hoàn toàn. Các trường hợp phức tạp cần được đánh giá thủ công. Không có phát hiện không đồng nghĩa toàn bộ hạ tầng AWS an toàn."
+}

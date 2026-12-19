@@ -1,0 +1,344 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Quản lý Baseline AWS</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer
+            src="{{ url_for('static', filename='js/baseline.js') }}">
+    </script>
+
+    <script defer
+            src="{{ url_for('static', filename='js/sidebar.js') }}">
+    </script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <h2>Quản lý Baseline</h2>
+
+            <span class="status"
+                  id="baseline-status"
+                  role="status">
+                Đang tải dữ liệu...
+            </span>
+
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+
+                <h1>Security Baseline Management</h1>
+
+                <p>
+                    Quản lý cấu hình bảo mật tham chiếu,
+                    lịch sử phiên bản và bằng chứng
+                    phê duyệt AWS Security Group.
+                </p>
+
+            </div>
+
+            <div class="data-info">
+
+                <p>Nguồn dữ liệu: Baseline Repository</p>
+
+                <p>
+                    Web API Version:
+                    <strong id="api-version">--</strong>
+                </p>
+
+                <p>
+                    Tính toàn vẹn Repository:
+                    <strong id="repository-integrity">--</strong>
+                </p>
+
+                <p>
+                    Auto Remediation:
+                    <strong>OFF</strong>
+                </p>
+
+                <p>
+                    Dữ liệu cấu hình tham chiếu đã lưu,
+                    không phải trạng thái AWS thời gian thực.
+                </p>
+
+                <p id="baseline-error"
+                   class="error-text"
+                   role="alert"></p>
+
+            </div>
+
+            <div class="section-header">
+
+                <h2>Tổng quan Baseline</h2>
+
+                <button type="button"
+                        id="refresh-baselines"
+                        class="detail-button">
+                    Làm mới dữ liệu
+                </button>
+
+            </div>
+
+            <div class="cards">
+
+                <div class="card">
+                    <p>Tổng số Baseline</p>
+                    <h2 id="total-baselines">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Tổng số phiên bản</p>
+                    <h2 id="total-versions">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Đã có phê duyệt</p>
+                    <h2 id="approved-count"
+                        style="color:#16a34a">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Sẵn sàng phát hiện Drift</p>
+                    <h2 id="drift-ready-count"
+                        style="color:#2563eb">--</h2>
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Danh sách Security Baseline</h3>
+
+                <div class="resource-filters">
+
+                    <input type="search"
+                           id="baseline-search"
+                           aria-label="Tìm kiếm Baseline"
+                           placeholder="Tên Baseline, Security Group, Region...">
+
+                    <select id="baseline-filter"
+                            aria-label="Lọc trạng thái">
+
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="DRAFT">DRAFT</option>
+                        <option value="APPROVED">APPROVED</option>
+                        <option value="ARCHIVED">ARCHIVED</option>
+
+                    </select>
+
+                </div>
+
+                <p id="display-count"
+                   class="finding-count"></p>
+
+                <div class="table-wrapper">
+
+                    <table class="resource-table">
+
+                        <thead>
+                            <tr>
+                                <th>Baseline</th>
+                                <th>Security Group</th>
+                                <th>Region</th>
+                                <th>Phiên bản mới nhất</th>
+                                <th>Trạng thái</th>
+                                <th>Đã phê duyệt</th>
+                                <th>Toàn vẹn</th>
+                                <th>Drift Ready</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="baseline-table"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel"
+                 id="baseline-detail"
+                 hidden>
+
+                <h3>Chi tiết Security Baseline</h3>
+
+                <div class="finding-detail-info">
+
+                    <p>Baseline ID:
+                        <strong id="detail-id">--</strong>
+                    </p>
+
+                    <p>Tên Baseline:
+                        <strong id="detail-name">--</strong>
+                    </p>
+
+                    <p>Security Group:
+                        <strong id="detail-resource">--</strong>
+                    </p>
+
+                    <p>Region:
+                        <strong id="detail-region">--</strong>
+                    </p>
+
+                    <p>Phiên bản mới nhất:
+                        <strong id="detail-latest">--</strong>
+                    </p>
+
+                    <p>Phiên bản đã phê duyệt:
+                        <strong id="detail-approved">--</strong>
+                    </p>
+
+                    <p>Trạng thái mới nhất:
+                        <strong id="detail-status">--</strong>
+                    </p>
+
+                    <p>Tính toàn vẹn:
+                        <strong id="detail-integrity">--</strong>
+                    </p>
+
+                </div>
+
+                <h4>Lịch sử phiên bản</h4>
+
+                <div class="table-wrapper">
+
+                    <table class="resource-table">
+
+                        <thead>
+                            <tr>
+                                <th>Version</th>
+                                <th>Trạng thái lưu</th>
+                                <th>Trạng thái hiệu lực</th>
+                                <th>Số quy tắc</th>
+                                <th>Người tạo</th>
+                                <th>Thời gian tạo</th>
+                                <th>Phê duyệt</th>
+                                <th>Toàn vẹn</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="version-table"></tbody>
+
+                    </table>
+
+                </div>
+
+                <h4>Thông tin phiên bản đang xem</h4>
+
+                <div class="finding-detail-info">
+
+                    <p>Version:
+                        <strong id="version-number">--</strong>
+                    </p>
+
+                    <p>AWS Account:
+                        <strong id="version-account">--</strong>
+                    </p>
+
+                    <p>VPC ID:
+                        <strong id="version-vpc">--</strong>
+                    </p>
+
+                    <p>Trạng thái:
+                        <strong id="version-status">--</strong>
+                    </p>
+
+                    <p>Người phê duyệt:
+                        <strong id="version-approver">--</strong>
+                    </p>
+
+                    <p>Thời gian phê duyệt:
+                        <strong id="version-approved-at">--</strong>
+                    </p>
+
+                    <p>Approval ID:
+                        <strong id="version-approval-id">--</strong>
+                    </p>
+
+                    <p>Content SHA-256:
+                        <strong id="version-content-hash">--</strong>
+                    </p>
+
+                    <p>Approved SHA-256:
+                        <strong id="version-approved-hash">--</strong>
+                    </p>
+
+                    <p>Evidence SHA-256:
+                        <strong id="version-evidence-hash">--</strong>
+                    </p>
+
+                </div>
+
+                <h4>Cấu hình quy tắc bảo mật</h4>
+
+                <div class="table-wrapper">
+
+                    <table class="resource-table">
+
+                        <thead>
+                            <tr>
+                                <th>Direction</th>
+                                <th>Protocol</th>
+                                <th>From Port</th>
+                                <th>To Port</th>
+                                <th>Target Type</th>
+                                <th>Target Value</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="rule-table"></tbody>
+
+                    </table>
+
+                </div>
+
+                <p id="detail-message"
+                   class="finding-warning"></p>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Chính sách an toàn</h3>
+
+                <p class="diagnosis-text">
+                    Baseline là cấu hình tham chiếu phục vụ
+                    phát hiện thay đổi cấu hình bảo mật AWS.
+                    Chỉ phiên bản có bằng chứng phê duyệt
+                    hợp lệ mới được sử dụng để phát hiện Drift.
+                </p>
+
+                <p class="finding-warning">
+                    Trang này chỉ đọc dữ liệu.
+                    Không thay đổi cấu hình AWS.
+                    Không tự động phê duyệt Baseline.
+                    Không tự động khắc phục cấu hình.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

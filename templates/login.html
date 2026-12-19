@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Đăng nhập - AWS Security Audit</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/login.css') }}">
+
+</head>
+
+<body>
+
+    <main class="login-shell">
+
+        <aside class="login-brand">
+            <div class="brand-mark">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+                <span>AWS Security Audit</span>
+            </div>
+
+            <div class="brand-copy">
+                <h1>Kiểm toán và khắc phục cấu hình bảo mật AWS</h1>
+                <p>Mọi thay đổi trên AWS đều qua Safety Check, phê duyệt và xác minh lại trạng thái thực tế.</p>
+            </div>
+
+            <ul class="brand-facts">
+                <li><strong>Read Only</strong> danh tính kiểm toán chỉ đọc</li>
+                <li><strong>Least Privilege</strong> danh tính thực thi giới hạn quyền</li>
+                <li><strong>Hash chain</strong> nhật ký hoạt động chống sửa</li>
+            </ul>
+
+            <p class="brand-version">Phiên bản 4.0 &copy; 2026</p>
+        </aside>
+
+        <section class="login-panel">
+            <div class="login-card">
+
+                <h2>Đăng nhập hệ thống</h2>
+                <p class="login-description">
+                    Cổng quản trị kiểm toán bảo mật AWS
+                </p>
+
+                {% if error %}
+
+                <div class="login-error" role="alert">
+                    {{ error }}
+                </div>
+
+                {% endif %}
+
+                <form method="POST" action="/login">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token }}">
+
+                    <div class="form-group">
+
+                        <label for="username">
+                            Tên đăng nhập
+                        </label>
+
+                        <input type="text"
+                               id="username"
+                               name="username"
+                               placeholder="Nhập tên đăng nhập"
+                               autocomplete="username"
+                               maxlength="50"
+                               required
+                               autofocus>
+
+                    </div>
+
+                    <div class="form-group">
+
+                        <label for="password">
+                            Mật khẩu
+                        </label>
+
+                        <div class="password-wrapper">
+
+                            <input type="password"
+                                   id="password"
+                                   name="password"
+                                   placeholder="Nhập mật khẩu"
+                                   autocomplete="current-password"
+                                   maxlength="1024"
+                                   required>
+
+                            <button type="button"
+                                    id="toggle-password"
+                                    class="toggle-password"
+                                    aria-controls="password"
+                                    aria-pressed="false">
+                                Hiện
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <button type="submit"
+                            class="login-button">
+
+                        Đăng nhập
+
+                    </button>
+
+                </form>
+
+            </div>
+        </section>
+
+    </main>
+
+    <script defer
+            src="{{ url_for('static', filename='js/login.js') }}">
+    </script>
+
+</body>
+</html>

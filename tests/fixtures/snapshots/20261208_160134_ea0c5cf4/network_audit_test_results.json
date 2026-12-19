@@ -1,0 +1,78 @@
+[
+    {
+        "RuleId": "SG-001",
+        "GroupId": "sg-test-ssh",
+        "GroupName": "test-ssh-public",
+        "VpcId": "vpc-test001",
+        "Direction": "inbound",
+        "Protocol": "tcp",
+        "FromPort": 22,
+        "ToPort": 22,
+        "Port": 22,
+        "Service": "SSH",
+        "Severity": "CRITICAL",
+        "RiskScore": 95,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc SSH cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+        "FindingId": "ee44be01677acacea2b1acb08e0cf20875a6906cd57db8c407b684e702678e2b"
+    },
+    {
+        "RuleId": "SG-002",
+        "GroupId": "sg-test-rdp",
+        "GroupName": "test-rdp-public",
+        "VpcId": "vpc-test001",
+        "Direction": "inbound",
+        "Protocol": "tcp",
+        "FromPort": 3389,
+        "ToPort": 3389,
+        "Port": 3389,
+        "Service": "RDP",
+        "Severity": "CRITICAL",
+        "RiskScore": 95,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc RDP cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+        "FindingId": "f7ab33d0ef739709635b40954de96467969f2e2ec0f4f67db296eea91f157d70"
+    },
+    {
+        "RuleId": "SG-004",
+        "GroupId": "sg-test-mysql",
+        "GroupName": "test-mysql-public",
+        "VpcId": "vpc-test001",
+        "Direction": "inbound",
+        "Protocol": "tcp",
+        "FromPort": 3306,
+        "ToPort": 3306,
+        "Port": 3306,
+        "Service": "MySQL",
+        "Severity": "HIGH",
+        "RiskScore": 80,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc MySQL cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.",
+        "FindingId": "195ccec8a75c2381c42d960f4bc2ad615cae877d295f103909acae7677b97135"
+    },
+    {
+        "RuleId": "SG-008",
+        "GroupId": "sg-test-web",
+        "GroupName": "test-public-web",
+        "VpcId": "vpc-test001",
+        "Direction": "inbound",
+        "Protocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "Port": 443,
+        "Service": "HTTPS",
+        "Severity": "INFO",
+        "RiskScore": 10,
+        "Sources": [
+            "0.0.0.0/0"
+        ],
+        "Issue": "Quy tắc HTTPS cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai. Cần đánh giá nhu cầu cung cấp dịch vụ công khai.",
+        "FindingId": "e4dcd3ddd1a0fcd20107cb091462ac462c3ddf0cd91dbfba9e5d58dd3cd42d65"
+    }
+]

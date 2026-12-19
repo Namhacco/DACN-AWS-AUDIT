@@ -1,0 +1,935 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Báo cáo kiểm toán bảo mật AWS 2.0</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+    line-height: 1.6;
+}
+
+header {
+    background: #0f172a;
+    color: white;
+    padding: 36px;
+}
+
+header h1 {
+    margin: 0 0 12px;
+    font-size: 28px;
+}
+
+header p {
+    margin: 5px 0;
+    color: #cbd5e1;
+}
+
+.container {
+    max-width: 1500px;
+    margin: auto;
+    padding: 24px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.card, .panel {
+    background: white;
+    padding: 22px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+}
+
+.panel {
+    margin-bottom: 24px;
+}
+
+.card span {
+    font-size: 14px;
+    color: #475569;
+}
+
+.card h2 {
+    font-size: 34px;
+    margin: 8px 0 0;
+}
+
+.CRITICAL, .FAIL {
+    color: #b91c1c;
+    font-weight: bold;
+}
+
+.HIGH {
+    color: #c2410c;
+    font-weight: bold;
+}
+
+.REVIEW {
+    color: #a16207;
+    font-weight: bold;
+}
+
+.INFO {
+    color: #1d4ed8;
+    font-weight: bold;
+}
+
+.PASS {
+    color: #15803d;
+    font-weight: bold;
+}
+
+.MEDIUM {
+    color: #a16207;
+    font-weight: bold;
+}
+
+.LOW {
+    color: #0f766e;
+    font-weight: bold;
+}
+
+.bg-MEDIUM {
+    background: #eab308;
+}
+
+.bg-LOW {
+    background: #14b8a6;
+}
+
+.bg-CRITICAL {
+    background: #dc2626;
+}
+
+.bg-HIGH {
+    background: #ea580c;
+}
+
+.bg-REVIEW {
+    background: #d97706;
+}
+
+.bg-INFO {
+    background: #2563eb;
+}
+
+.bar-label {
+    display: flex;
+    justify-content: space-between;
+}
+
+.bar-track {
+    height: 18px;
+    background: #e2e8f0;
+    border-radius: 5px;
+    overflow: hidden;
+    margin: 8px 0 20px;
+}
+
+.bar-fill {
+    height: 100%;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+th, td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    overflow-wrap: anywhere;
+}
+
+th {
+    background: #0f172a;
+    color: white;
+}
+
+tr:hover {
+    background: #f8fafc;
+}
+
+.metadata {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(250px, 1fr));
+    gap: 8px 20px;
+}
+
+.metadata p {
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+}
+
+.analysis {
+    background: #f8fafc;
+    padding: 16px;
+    border-left: 4px solid #2563eb;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.identifier {
+    background: #f1f5f9;
+    padding: 12px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.notice {
+    background: #fff7ed;
+    padding: 18px;
+    border-left: 4px solid #d97706;
+    margin: 16px 0;
+}
+
+.danger-notice {
+    background: #fef2f2;
+    border-left-color: #dc2626;
+}
+
+a {
+    color: #1d4ed8;
+}
+
+footer {
+    text-align: center;
+    color: #64748b;
+    padding: 24px;
+}
+
+@media print {
+
+    body {
+        background: white;
+    }
+
+    .container {
+        padding: 0;
+    }
+
+    .panel {
+        border-radius: 0;
+    }
+
+    h2, h3, h4 {
+        break-after: avoid;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    .table-wrap {
+        overflow: visible;
+    }
+
+    table {
+        font-size: 10px;
+    }
+}
+
+</style>
+
+</head>
+
+<body id="top">
+
+<header>
+
+    <h1>BÁO CÁO KIỂM TOÁN BẢO MẬT AWS</h1>
+
+    <p>Hệ thống kiểm toán cấu hình mạng và bảo mật
+       ứng dụng trí tuệ nhân tạo</p>
+
+    <p>Report version: 2.0</p>
+
+    <p>Audit Engine: 2.0</p>
+
+    <p>AI Validator: 2.1</p>
+
+    <p>Validation Ground Truth: 2.0</p>
+
+    <p>Chế độ: Kiểm thử mô phỏng (TEST)</p>
+
+    <p>Thời gian tạo báo cáo: 18/12/2026 09:27:08 +0700</p>
+
+</header>
+
+<main class="container">
+
+    <h2>1. Tổng quan kết quả kiểm toán</h2>
+
+    <div class="cards">
+        
+        <div class="card">
+            <span>Tổng số phát hiện</span>
+            <h2>3</h2>
+        </div>
+    
+            <div class="card">
+                <span>Nghiêm trọng</span>
+                <h2 class="CRITICAL">0</h2>
+            </div>
+        
+            <div class="card">
+                <span>Cao</span>
+                <h2 class="HIGH">2</h2>
+            </div>
+        
+            <div class="card">
+                <span>Cần xem xét</span>
+                <h2 class="REVIEW">0</h2>
+            </div>
+        
+            <div class="card">
+                <span>Thông tin</span>
+                <h2 class="INFO">1</h2>
+            </div>
+        
+    </div>
+
+    <section class="panel">
+
+        <h2>2. Phân bố mức độ rủi ro</h2>
+
+        
+            <div class="bar-label">
+                <strong>Nghiêm trọng</strong>
+                <span>0 (0.0%)</span>
+            </div>
+
+            <div class="bar-track">
+                <div class="bar-fill bg-CRITICAL"
+                     style="width:0.00%">
+                </div>
+            </div>
+        
+            <div class="bar-label">
+                <strong>Cao</strong>
+                <span>2 (66.7%)</span>
+            </div>
+
+            <div class="bar-track">
+                <div class="bar-fill bg-HIGH"
+                     style="width:66.67%">
+                </div>
+            </div>
+        
+            <div class="bar-label">
+                <strong>Cần xem xét</strong>
+                <span>0 (0.0%)</span>
+            </div>
+
+            <div class="bar-track">
+                <div class="bar-fill bg-REVIEW"
+                     style="width:0.00%">
+                </div>
+            </div>
+        
+            <div class="bar-label">
+                <strong>Thông tin</strong>
+                <span>1 (33.3%)</span>
+            </div>
+
+            <div class="bar-track">
+                <div class="bar-fill bg-INFO"
+                     style="width:33.33%">
+                </div>
+            </div>
+        
+
+    </section>
+
+    <section class="panel">
+
+        <h2>3. Tổng quan kiểm chứng AI</h2>
+
+        <div class="cards">
+
+            <div class="card">
+                <span>Đạt yêu cầu (PASS)</span>
+                <h2 class="PASS">
+                    2
+                </h2>
+            </div>
+
+            <div class="card">
+                <span>Cần xem xét (REVIEW)</span>
+                <h2 class="REVIEW">
+                    1
+                </h2>
+            </div>
+
+            <div class="card">
+                <span>Không đạt (FAIL)</span>
+                <h2 class="FAIL">
+                    0
+                </h2>
+            </div>
+
+            <div class="card">
+                <span>Tỷ lệ đạt quy tắc kiểm chứng</span>
+                <h2>66.67%</h2>
+            </div>
+
+        </div>
+
+        <p><strong>Kết luận kiểm chứng:</strong>
+
+            <span class="REVIEW">
+                Cần xem xét
+                (REVIEW)
+            </span>
+
+        </p>
+
+        <p>
+            Tỷ lệ trên phản ánh kết quả kiểm chứng
+            theo quy tắc, không phải độ chính xác
+            tuyệt đối của AI.
+        </p>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>4. Danh sách phát hiện bảo mật</h2>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Mã quy tắc</th>
+                        <th>Security Group</th>
+                        <th>Dịch vụ</th>
+                        <th>Chiều lưu lượng</th>
+                        <th>Cổng</th>
+                        <th>CIDR</th>
+                        <th>Mức độ</th>
+                        <th>Điểm rủi ro</th>
+                        <th>Kiểm chứng AI</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    
+            <tr>
+                <td>1</td>
+                <td>SG-004</td>
+                <td>sg-test-mysql</td>
+                <td>MySQL</td>
+                <td>Đi vào</td>
+                <td>3306</td>
+                <td>0.0.0.0/0</td>
+
+                <td class="HIGH">
+                    Cao
+                </td>
+
+                <td>80/100</td>
+
+                <td class="PASS">
+                    Đạt yêu cầu (PASS)
+                </td>
+
+                <td>
+                    <a href="#finding-1">
+                        Chi tiết
+                    </a>
+                </td>
+            </tr>
+        
+            <tr>
+                <td>2</td>
+                <td>SG-008</td>
+                <td>sg-test-web</td>
+                <td>HTTPS</td>
+                <td>Đi vào</td>
+                <td>443</td>
+                <td>0.0.0.0/0</td>
+
+                <td class="INFO">
+                    Thông tin
+                </td>
+
+                <td>10/100</td>
+
+                <td class="REVIEW">
+                    Cần xem xét (REVIEW)
+                </td>
+
+                <td>
+                    <a href="#finding-2">
+                        Chi tiết
+                    </a>
+                </td>
+            </tr>
+        
+            <tr>
+                <td>3</td>
+                <td>SG-005</td>
+                <td>sg-test-postgresql</td>
+                <td>PostgreSQL</td>
+                <td>Đi vào</td>
+                <td>5432</td>
+                <td>0.0.0.0/0</td>
+
+                <td class="HIGH">
+                    Cao
+                </td>
+
+                <td>80/100</td>
+
+                <td class="PASS">
+                    Đạt yêu cầu (PASS)
+                </td>
+
+                <td>
+                    <a href="#finding-3">
+                        Chi tiết
+                    </a>
+                </td>
+            </tr>
+        
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+    <h2>5. Phân tích chi tiết từng phát hiện</h2>
+
+    
+            <section class="panel"
+                     id="finding-1">
+
+                <h3>
+                    1. SG-004 - MySQL
+                </h3>
+
+                <div class="metadata">
+
+                    <p><strong>Security Group:</strong>
+                    sg-test-mysql</p>
+
+                    <p><strong>Tên nhóm:</strong>
+                    test-mysql-public</p>
+
+                    <p><strong>VPC:</strong>
+                    vpc-test001</p>
+
+                    <p><strong>Chiều lưu lượng:</strong>
+                    Đi vào</p>
+
+                    <p><strong>Giao thức:</strong>
+                    TCP</p>
+
+                    <p><strong>Cổng phát hiện:</strong>
+                    3306</p>
+
+                    <p><strong>Phạm vi cổng:</strong>
+                    3306</p>
+
+                    <p><strong>Địa chỉ nguồn:</strong>
+                    0.0.0.0/0</p>
+
+                    <p><strong>Mức độ:</strong>
+                    <span class="HIGH">
+                        Cao
+                    </span></p>
+
+                    <p><strong>Điểm rủi ro:</strong>
+                    80/100</p>
+
+                    
+
+                </div>
+
+                <p class="identifier">
+                    <strong>Finding ID:</strong>
+                    195ccec8a75c2381c42d960f4bc2ad615cae877d295f103909acae7677b97135
+                </p>
+
+                <h4>Kết quả kiểm toán cấu hình</h4>
+
+                <div class="analysis">
+                    Quy tắc MySQL cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.
+                </div>
+
+                <h4>Nguyên nhân do AI phân tích</h4>
+
+                <div class="analysis">
+                    Quy tắc bảo mật cho phép lưu lượng TCP cổng 3306 vào từ mọi địa chỉ IP nguồn.
+                </div>
+
+                <h4>Đánh giá rủi ro của AI</h4>
+
+                <div class="analysis">
+                    Cấu hình này tạo ra nguy cơ truy cập trái phép đối với dịch vụ MySQL nếu nó có thể tiếp cận từ bên ngoài.
+                </div>
+
+                <h4>Khuyến nghị khắc phục của AI</h4>
+
+                <div class="analysis">
+                    Giới hạn quyền truy cập đến cổng TCP 3306 chỉ cho các Security Group đáng tin cậy hoặc địa chỉ IP cụ thể.
+                </div>
+
+                <h4>Kết quả kiểm chứng AI</h4>
+
+                <p class="PASS">
+                    Đạt yêu cầu (PASS)
+                </p>
+
+                <ul><li>Không phát hiện vi phạm trong các quy tắc kiểm chứng.</li></ul>
+
+                
+
+                <a href="#top">Về đầu báo cáo</a>
+
+            </section>
+        
+            <section class="panel"
+                     id="finding-2">
+
+                <h3>
+                    2. SG-008 - HTTPS
+                </h3>
+
+                <div class="metadata">
+
+                    <p><strong>Security Group:</strong>
+                    sg-test-web</p>
+
+                    <p><strong>Tên nhóm:</strong>
+                    test-public-web</p>
+
+                    <p><strong>VPC:</strong>
+                    vpc-test001</p>
+
+                    <p><strong>Chiều lưu lượng:</strong>
+                    Đi vào</p>
+
+                    <p><strong>Giao thức:</strong>
+                    TCP</p>
+
+                    <p><strong>Cổng phát hiện:</strong>
+                    443</p>
+
+                    <p><strong>Phạm vi cổng:</strong>
+                    443</p>
+
+                    <p><strong>Địa chỉ nguồn:</strong>
+                    0.0.0.0/0</p>
+
+                    <p><strong>Mức độ:</strong>
+                    <span class="INFO">
+                        Thông tin
+                    </span></p>
+
+                    <p><strong>Điểm rủi ro:</strong>
+                    10/100</p>
+
+                    
+
+                </div>
+
+                <p class="identifier">
+                    <strong>Finding ID:</strong>
+                    e4dcd3ddd1a0fcd20107cb091462ac462c3ddf0cd91dbfba9e5d58dd3cd42d65
+                </p>
+
+                <h4>Kết quả kiểm toán cấu hình</h4>
+
+                <div class="analysis">
+                    Quy tắc HTTPS cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai. Cần đánh giá nhu cầu cung cấp dịch vụ công khai.
+                </div>
+
+                <h4>Nguyên nhân do AI phân tích</h4>
+
+                <div class="analysis">
+                    Quy tắc bảo mật cho phép lưu lượng HTTPS vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai (0.0.0.0/0).
+                </div>
+
+                <h4>Đánh giá rủi ro của AI</h4>
+
+                <div class="analysis">
+                    Cấu hình này có thể làm tăng nguy cơ truy cập trái phép nếu dịch vụ có khả năng tiếp cận từ bên ngoài.
+                </div>
+
+                <h4>Khuyến nghị khắc phục của AI</h4>
+
+                <div class="analysis">
+                    Đánh giá nhu cầu sử dụng và giới hạn quyền truy cập khi phù hợp.
+                </div>
+
+                <h4>Kết quả kiểm chứng AI</h4>
+
+                <p class="REVIEW">
+                    Cần xem xét (REVIEW)
+                </p>
+
+                <ul><li>[V-11] Khuyến nghị HTTPS chưa đề cập TLS, chứng chỉ hoặc mã hóa.</li></ul>
+
+                
+                <div class="notice">
+                    Nội dung AI cần được chuyên gia
+                    kiểm tra trước khi áp dụng.
+                </div>
+            
+
+                <a href="#top">Về đầu báo cáo</a>
+
+            </section>
+        
+            <section class="panel"
+                     id="finding-3">
+
+                <h3>
+                    3. SG-005 - PostgreSQL
+                </h3>
+
+                <div class="metadata">
+
+                    <p><strong>Security Group:</strong>
+                    sg-test-postgresql</p>
+
+                    <p><strong>Tên nhóm:</strong>
+                    test-postgresql-public</p>
+
+                    <p><strong>VPC:</strong>
+                    vpc-test001</p>
+
+                    <p><strong>Chiều lưu lượng:</strong>
+                    Đi vào</p>
+
+                    <p><strong>Giao thức:</strong>
+                    TCP</p>
+
+                    <p><strong>Cổng phát hiện:</strong>
+                    5432</p>
+
+                    <p><strong>Phạm vi cổng:</strong>
+                    5432</p>
+
+                    <p><strong>Địa chỉ nguồn:</strong>
+                    0.0.0.0/0</p>
+
+                    <p><strong>Mức độ:</strong>
+                    <span class="HIGH">
+                        Cao
+                    </span></p>
+
+                    <p><strong>Điểm rủi ro:</strong>
+                    80/100</p>
+
+                    
+
+                </div>
+
+                <p class="identifier">
+                    <strong>Finding ID:</strong>
+                    d7388b7282501fa792f25b706a615e7f0a5712673431f0f4e66f1ca923c06c5e
+                </p>
+
+                <h4>Kết quả kiểm toán cấu hình</h4>
+
+                <div class="analysis">
+                    Quy tắc PostgreSQL cho phép lưu lượng đi vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai.
+                </div>
+
+                <h4>Nguyên nhân do AI phân tích</h4>
+
+                <div class="analysis">
+                    Quy tắc bảo mật cho phép lưu lượng TCP 5432 vào từ mọi địa chỉ IP nguồn thuộc dải CIDR công khai (0.0.0.0/0).
+                </div>
+
+                <h4>Đánh giá rủi ro của AI</h4>
+
+                <div class="analysis">
+                    Cấu hình này có thể làm tăng nguy cơ truy cập trái phép nếu dịch vụ PostgreSQL đang hoạt động và có khả năng tiếp cận từ bên ngoài.
+                </div>
+
+                <h4>Khuyến nghị khắc phục của AI</h4>
+
+                <div class="analysis">
+                    Đánh giá nhu cầu sử dụng và giới hạn quyền truy cập khi phù hợp.
+                </div>
+
+                <h4>Kết quả kiểm chứng AI</h4>
+
+                <p class="PASS">
+                    Đạt yêu cầu (PASS)
+                </p>
+
+                <ul><li>Không phát hiện vi phạm trong các quy tắc kiểm chứng.</li></ul>
+
+                
+
+                <a href="#top">Về đầu báo cáo</a>
+
+            </section>
+        
+
+    <section class="panel">
+
+        <h2>6. Tính nhất quán và toàn vẹn dữ liệu</h2>
+
+        <p>
+            <strong>Kiểm tra dữ liệu:</strong>
+            <span class="PASS">Đạt yêu cầu (PASS)</span>
+        </p>
+
+        <p>
+            Đã đối chiếu SHA-256 của dữ liệu kiểm toán,
+            Finding ID, metadata, chế độ thực thi,
+            phiên bản và số lượng phát hiện.
+        </p>
+
+        <p class="identifier">
+            <strong>SHA-256:</strong>
+            65c294cadb423f989c86899549771751bb5c76bf36313830d655a893fd9e2fc4
+        </p>
+
+        <p>
+            SHA-256 được sử dụng để kiểm tra tính
+            nhất quán của dữ liệu kiểm toán,
+            không thay thế chữ ký số.
+        </p>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>7. Thông tin hệ thống</h2>
+
+        <p><strong>Mô hình AI:</strong>
+        qwen2.5:3b</p>
+
+        <p><strong>Phiên bản dữ liệu AI:</strong>
+        2.0</p>
+
+        <p><strong>Audit Engine:</strong>
+        2.0</p>
+
+        <p><strong>AI Validator:</strong>
+        2.1</p>
+
+        <p><strong>Phiên bản Ground Truth:</strong>
+        2.0</p>
+
+        <p><strong>Thời gian phân tích AI (UTC):</strong>
+        2026-12-09T09:53:57.031695+00:00</p>
+
+        <p><strong>Thời gian kiểm chứng AI (UTC):</strong>
+        2026-12-18T02:27:08.178673+00:00</p>
+
+        <p><strong>Phương pháp kiểm chứng:</strong>
+        Đối chiếu dữ liệu và quy tắc Ground Truth.</p>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>8. Kết luận và giới hạn kiểm toán</h2>
+
+        <p>
+            Hệ thống ghi nhận 3 phát hiện
+            thuộc phạm vi kiểm toán hiện tại.
+        </p>
+
+        <p>
+            Kết quả kiểm chứng AI gồm
+            2 đạt yêu cầu,
+            1 cần xem xét và
+            0 không đạt.
+        </p>
+
+        <div class="notice">
+
+            <strong>Giới hạn của hệ thống</strong>
+
+            <p>
+                Phát hiện Security Group phản ánh
+                quyền truy cập được cấu hình,
+                không chứng minh khả năng truy cập
+                thực tế từ Internet.
+            </p>
+
+            <p>
+                Điểm rủi ro được xác định theo
+                Ground Truth, không do AI tự quyết định.
+            </p>
+
+            <p>
+                Kết quả PASS không bảo đảm nội dung
+                AI chính xác tuyệt đối.
+            </p>
+
+            <p>
+                Khuyến nghị AI cần được kiểm tra
+                trước khi áp dụng vào môi trường AWS.
+            </p>
+
+            <p>
+                Báo cáo không xác nhận rằng cấu hình
+                đã được khắc phục hoặc đã tái kiểm toán.
+            </p>
+
+            <p>
+                Dữ liệu TEST là dữ liệu mô phỏng, không đại diện cho môi trường AWS thực tế.
+            </p>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+
+    Hệ thống kiểm toán mạng và bảo mật AWS
+
+    <br>
+
+    Đồ án chuyên ngành
+
+</footer>
+
+</body>
+
+</html>

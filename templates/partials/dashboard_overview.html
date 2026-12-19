@@ -1,0 +1,182 @@
+{# Khoi tong quan Snapshot AWS dung chung cho Admin va Employee Dashboard (dashboard.js). #}
+            <div class="data-info">
+                <p>
+                    Nguồn: Snapshot AWS đã lưu (LIVE)
+                </p>
+
+                <p>
+                    Region: <strong id="region">--</strong>
+                </p>
+
+                <p>
+                    Run ID: <strong id="run-id">--</strong>
+                </p>
+
+                <p>
+                    Thời gian thu thập:
+                    <strong id="collected-at">--</strong>
+                </p>
+
+                <p>
+                    Tính toàn vẹn:
+                    <strong id="integrity">--</strong>
+                </p>
+
+                <p>
+                    Audit Engine:
+                    <strong id="audit-engine-version">--</strong>
+                </p>
+
+                <p>
+                    Audit Ground Truth:
+                    <strong id="ground-truth-version">--</strong>
+                </p>
+
+                <p>
+                    AI Validator:
+                    <strong id="ai-validator-version">--</strong>
+                </p>
+
+                <p>
+                    AI Ground Truth:
+                    <strong id="ai-ground-truth-version">--</strong>
+                </p>
+
+                <p>
+                    Dữ liệu không phải giám sát thời gian thực.
+                </p>
+
+                <p id="data-error" class="error-text"></p>
+            </div>
+
+            <div class="section-header">
+                <h2>Tổng quan tài nguyên</h2>
+                <button id="audit-button" disabled>
+    Chạy kiểm toán AWS
+</button>
+            </div>
+		
+<div class="audit-progress-panel" id="audit-progress-panel">
+
+    <h3>Tiến trình kiểm toán AWS</h3>
+
+    <p id="audit-message">
+        Chưa chạy kiểm toán
+    </p>
+
+    <div class="audit-progress-track">
+        <div id="audit-progress-fill"></div>
+    </div>
+
+    <div class="audit-progress-info">
+
+        <span id="audit-step">
+            Công đoạn: 0/7
+        </span>
+
+        <strong id="audit-percent">0%</strong>
+
+    </div>
+
+    <p id="audit-error" class="error-text"></p>
+
+</div>
+
+            <div class="cards">
+
+                <div class="card">
+                    <p>Tổng số VPC</p>
+                    <h2 id="vpc-count">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Security Group</p>
+                    <h2 id="sg-count">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Tổng số phát hiện</p>
+                    <h2 id="finding-count">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Phát hiện nghiêm trọng</p>
+                    <h2 id="critical-count"
+                        class="critical">--</h2>
+                </div>
+
+            </div>
+
+            <div class="cards" id="calculated-risk-cards" hidden
+                 style="display: none;">
+
+                <div class="card">
+                    <p>&#272;i&#7875;m r&#7911;i ro trung b&#236;nh</p>
+                    <h2 id="average-risk-score">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>&#272;i&#7875;m r&#7911;i ro cao nh&#7845;t</p>
+                    <h2 id="maximum-risk-score">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>C&#7847;n xem x&#233;t theo ng&#7919; c&#7843;nh</p>
+                    <h2 id="context-review-count">--</h2>
+                </div>
+
+            </div>
+
+            <div class="panels">
+
+                <div class="panel">
+
+                    <h3>Phân bố mức độ rủi ro</h3>
+
+                    <div id="severity-chart" class="chart">
+                        Đang tải dữ liệu...
+                    </div>
+
+                    <p class="note" id="risk-model-note">--</p>
+
+                </div>
+
+                <div class="panel">
+
+                    <h3>Kết quả kiểm chứng AI</h3>
+
+                    <div id="ai-chart" class="chart">
+                        Đang tải dữ liệu...
+                    </div>
+
+                    <div class="ai-summary">
+
+                        <p>Tỷ lệ đạt yêu cầu</p>
+
+                        <h2 id="ai-pass-rate">--</h2>
+
+                        <p>
+                            Kết luận:
+                            <strong id="ai-status">--</strong>
+                        </p>
+
+                    </div>
+
+                    <p class="note">
+                        Không tự động áp dụng khuyến nghị AI.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="panel">
+
+                <h3>So sánh và tái kiểm toán</h3>
+
+                <div class="empty-state" id="reaudit-summary">
+                    Chưa tích hợp lịch sử kiểm toán.
+                </div>
+
+            </div>
+

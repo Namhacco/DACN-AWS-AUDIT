@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    {% set is_admin = current_user and current_user.role == 'ADMIN' %}
+
+    <title>{{ 'Trung tâm phê duyệt' if is_admin else 'Yêu cầu thay đổi' }} - AWS Security Audit</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer src="{{ url_for('static', filename='js/admin_common.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/changes.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body data-role="{{ current_user.role }}" data-user-id="{{ current_user.user_id }}">
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>{{ 'Trung tâm phê duyệt thay đổi AWS' if is_admin else 'Yêu cầu thay đổi hạ tầng' }}</h2>
+            <span class="status" id="changes-status">Đang tải dữ liệu...</span>
+        </header>
+
+        <section class="content">
+
+            <p class="audit-live" id="audit-live" role="status" hidden></p>
+
+            {% if is_admin %}
+            <div class="panel">
+                <div class="section-header">
+                    <h3>Cảnh báo thay đổi</h3>
+                </div>
+                <p class="note">Thực thi thất bại, xác minh thất bại và thay đổi rủi ro CAO được tự phê duyệt.</p>
+                <ul class="activity-list" id="change-alerts"></ul>
+            </div>
+            {% endif %}
+
+            <div class="panel">
+                <div class="section-header">
+                    <h3>Danh sách yêu cầu</h3>
+                    <select id="filter-status" aria-label="Lọc theo trạng thái">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="PENDING_APPROVAL">Chờ phê duyệt</option>
+                        <option value="APPROVED">Đã phê duyệt</option>
+                        <option value="EXECUTING">Đang thực thi</option>
+                        <option value="SUCCEEDED">Thành công (đã xác minh)</option>
+                        <option value="FAILED">Thất bại</option>
+                        <option value="VERIFICATION_FAILED">Xác minh thất bại</option>
+                        <option value="REJECTED">Bị từ chối</option>
+                        <option value="CANCELLED">Đã hủy</option>
+                    </select>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="resource-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Hành động</th>
+                                <th>Tài nguyên</th>
+                                <th>Rủi ro</th>
+                                <th>Nguồn</th>
+                                <th>Người tạo</th>
+                                <th>Thời gian</th>
+                                <th>Trạng thái</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="changes-body"></tbody>
+                    </table>
+                </div>
+                <p class="error-text" id="changes-error" role="alert"></p>
+            </div>
+
+            <div class="panel" id="change-detail" hidden>
+                <div class="section-header">
+                    <h3 id="detail-title">Chi tiết yêu cầu</h3>
+                    <button type="button" id="close-detail" class="btn-secondary">Đóng</button>
+                </div>
+
+                <div class="panels">
+                    <div>
+                        <h4 class="sub-heading">Thông tin</h4>
+                        <ul class="feature-list" id="detail-info"></ul>
+                        <h4 class="sub-heading">Tham số</h4>
+                        <pre class="json-box" id="detail-params"></pre>
+                    </div>
+                    <div>
+                        <h4 class="sub-heading">Safety Check</h4>
+                        <ul class="feature-list" id="detail-safety"></ul>
+                        <h4 class="sub-heading">Kết quả thực thi & xác minh</h4>
+                        <pre class="json-box" id="detail-result"></pre>
+                    </div>
+                </div>
+
+                <form id="review-form" class="admin-form" hidden>
+                    <h4 class="sub-heading">Phê duyệt</h4>
+                    <div id="ack-list"></div>
+                    <label>Ghi chú (bắt buộc)
+                        <textarea id="review-comment" rows="2" minlength="5" maxlength="1000"></textarea>
+                    </label>
+                </form>
+
+                <div class="form-actions" id="detail-actions"></div>
+                <p class="error-text" id="detail-error" role="alert"></p>
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Hạ tầng AWS - AWS Security Audit</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer src="{{ url_for('static', filename='js/admin_common.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/infrastructure.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Quản lý hạ tầng AWS</h2>
+            <span class="status" id="inventory-status">Đang đọc dữ liệu từ AWS...</span>
+        </header>
+
+        <section class="content">
+
+            <div class="panel">
+                <div class="section-header">
+                    <h3>Live Inventory (READ ONLY)</h3>
+                    <div class="inline-controls">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="auto-refresh" checked>
+                            Tự động cập nhật mỗi 60 giây
+                        </label>
+                        <button type="button" id="reload-inventory" class="btn-secondary">Đọc lại từ AWS</button>
+                    </div>
+                </div>
+
+                <p class="audit-live" id="audit-live" role="status" hidden></p>
+
+                <p class="note" id="inventory-identity"></p>
+                <p class="error-text" id="inventory-missing" role="alert"></p>
+
+                <div class="resource-filters" id="type-tabs" role="tablist"></div>
+
+                <div class="table-wrapper">
+                    <table class="resource-table">
+                        <thead id="inventory-head"></thead>
+                        <tbody id="inventory-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="section-header">
+                    <h3>Tạo yêu cầu thay đổi</h3>
+                </div>
+
+                <p class="note">
+                    Thay đổi chỉ được thực hiện bằng AWS API thật sau khi qua Safety Check,
+                    phê duyệt (MEDIUM/HIGH cần ADMIN) và được xác minh lại trạng thái trên AWS.
+                    Chỉ các hành động trong Action Policy và trong phạm vi quyền của bạn được hiển thị.
+                </p>
+
+                <form id="change-form" class="admin-form">
+                    <label>Hành động
+                        <select id="action-type" required></select>
+                    </label>
+
+                    <p class="note" id="action-risk"></p>
+
+                    <div id="action-fields" class="admin-form"></div>
+
+                    <label>Lý do thay đổi (bắt buộc)
+                        <textarea id="justification" minlength="10" maxlength="1000" rows="3" required></textarea>
+                    </label>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">Gửi yêu cầu</button>
+                    </div>
+
+                    <p class="error-text" id="change-error" role="alert"></p>
+                    <ul class="feature-list" id="change-safety"></ul>
+                </form>
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

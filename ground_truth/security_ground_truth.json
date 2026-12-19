@@ -1,0 +1,83 @@
+
+{
+  "dataset_name": "AWS Network Security Ground Truth",
+  "version": "1.0",
+  "description": "Reference rules for evaluating AI recommendations",
+  "cases": [
+    {
+      "id": "GT001",
+      "service": "SSH",
+      "port": 22,
+      "severity": "HIGH",
+      "expected_recommendations": [
+        "gioi han ip",
+        "vpn",
+        "session manager"
+      ],
+      "forbidden_recommendations": [
+        "waf"
+      ]
+    },
+    {
+      "id": "GT002",
+      "service": "RDP",
+      "port": 3389,
+      "severity": "HIGH",
+      "expected_recommendations": [
+        "gioi han ip",
+        "vpn"
+      ],
+      "forbidden_recommendations": [
+        "waf"
+      ]
+    },
+    {
+      "id": "GT003",
+      "service": "MySQL",
+      "port": 3306,
+      "severity": "HIGH",
+      "expected_recommendations": [
+        "gioi han truy cap",
+        "private subnet",
+        "security group"
+      ],
+      "forbidden_recommendations": []
+    },
+    {
+      "id": "GT004",
+      "service": "PostgreSQL",
+      "port": 5432,
+      "severity": "HIGH",
+      "expected_recommendations": [
+        "gioi han truy cap",
+        "private subnet",
+        "security group"
+      ],
+      "forbidden_recommendations": []
+    },
+    {
+      "id": "GT005",
+      "service": "HTTP",
+      "port": 80,
+      "severity": "INFO",
+      "expected_recommendations": [
+        "kiem tra",
+        "https",
+        "muc dich"
+      ],
+      "forbidden_recommendations": []
+    },
+    {
+      "id": "GT006",
+      "service": "HTTPS",
+      "port": 443,
+      "severity": "INFO",
+      "expected_recommendations": [
+        "kiem tra",
+        "tls",
+        "chung chi"
+      ],
+      "forbidden_recommendations": []
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Nhật ký hoạt động - AWS Security Audit</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer src="{{ url_for('static', filename='js/admin_common.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/admin_activity.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Nhật ký hoạt động</h2>
+            <span class="status" id="activity-status">Đang tải dữ liệu...</span>
+        </header>
+
+        <section class="content">
+
+            <div class="panel">
+
+                <div class="section-header">
+                    <h3>Tính toàn vẹn nhật ký</h3>
+                    <button type="button" id="verify-chain" class="btn-secondary">
+                        Kiểm tra chuỗi hash
+                    </button>
+                </div>
+
+                <p id="chain-result" class="note">
+                    Nhật ký chỉ cho phép ghi thêm (trigger chặn UPDATE/DELETE).
+                    Mỗi bản ghi chứa hash của bản ghi trước; kiểm tra lại toàn bộ
+                    chuỗi để phát hiện chỉnh sửa trái phép trực tiếp trong database.
+                </p>
+
+            </div>
+
+            <div class="tabs" role="tablist">
+                <button type="button" role="tab" class="tab active" id="tab-activity"
+                        aria-selected="true" aria-controls="panel-activity">Hoạt động</button>
+                <button type="button" role="tab" class="tab" id="tab-logins"
+                        aria-selected="false" aria-controls="panel-logins">Đăng nhập</button>
+            </div>
+
+            <div class="panel" id="panel-activity" role="tabpanel">
+
+                <form id="activity-filters" class="resource-filters" role="search">
+                    <select id="activity-user" aria-label="Người dùng">
+                        <option value="">Tất cả người dùng</option>
+                    </select>
+                    <input type="text" id="activity-action" maxlength="100"
+                           placeholder="Hành động (vd: USER_, PERMISSION_, ACCESS_DENIED)"
+                           aria-label="Hành động">
+                    <input type="date" id="activity-from" aria-label="Từ ngày">
+                    <input type="date" id="activity-to" aria-label="Đến ngày">
+                    <button type="submit" class="btn-secondary">Lọc</button>
+                </form>
+
+                <div class="table-wrapper">
+                    <table class="resource-table">
+                        <thead>
+                            <tr>
+                                <th>Thời gian</th>
+                                <th>Người dùng</th>
+                                <th>Hành động</th>
+                                <th>Request</th>
+                                <th>Kết quả</th>
+                                <th>IP</th>
+                                <th>Chi tiết</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activity-body"></tbody>
+                    </table>
+                </div>
+
+                <div id="activity-pagination" class="pagination"></div>
+                <p id="activity-error" class="error-text" role="alert"></p>
+
+            </div>
+
+            <div class="panel" id="panel-logins" role="tabpanel" hidden>
+
+                <form id="login-filters" class="resource-filters" role="search">
+                    <input type="text" id="login-username" maxlength="50"
+                           placeholder="Tên đăng nhập" aria-label="Tên đăng nhập">
+                    <select id="login-result" aria-label="Kết quả">
+                        <option value="">Tất cả kết quả</option>
+                        <option value="success">Thành công</option>
+                        <option value="failure">Thất bại</option>
+                    </select>
+                    <button type="submit" class="btn-secondary">Lọc</button>
+                </form>
+
+                <div class="table-wrapper">
+                    <table class="resource-table">
+                        <thead>
+                            <tr>
+                                <th>Thời gian</th>
+                                <th>Tên đăng nhập</th>
+                                <th>Kết quả</th>
+                                <th>Lý do</th>
+                                <th>IP</th>
+                                <th>Trình duyệt</th>
+                            </tr>
+                        </thead>
+                        <tbody id="login-body"></tbody>
+                    </table>
+                </div>
+
+                <div id="login-pagination" class="pagination"></div>
+                <p id="login-error" class="error-text" role="alert"></p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

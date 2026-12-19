@@ -1,0 +1,289 @@
+{
+    "schema_version": "1.0",
+    "created_at_utc": "2026-12-18T02:31:10.798631+00:00",
+    "file_mapping": {
+        "audit_engine": "audit/security_audit_engine.py",
+        "ground_truth": "ground_truth/security_ground_truth_v2.json",
+        "ai_validator": "validate_ai_structured.py",
+        "ai_content_validator": "ai/ai_content_validator.py",
+        "diagnosis_context": "ai/ai_diagnosis_context.py",
+        "audit_engine_v3": "audit/security_audit_engine_v3.py",
+        "ground_truth_v3": "ground_truth/security_ground_truth_v3.json",
+        "risk_scoring": "audit/risk_scoring.py",
+        "risk_classification": "audit/risk_classification.py",
+        "ai_validator_v3": "ai/validate_ai_structured_v3.py",
+        "ai_validator_v31": "ai/validate_ai_structured_v31.py"
+    },
+    "current_fingerprints": {
+        "ai_content_validator": "4c3731bacae8b4ac82a0b49d76e32d65ccf321d867147ff180e4a77867ab065d",
+        "ai_validator": "f3ad4d5a459cfafd4330eba43bc2216ad4d6cab0ae22cd84466f378f0475fcdb",
+        "ai_validator_v3": "471267e713f719edfa4e43868c8795c9c99e529a4662d2119d1f21b99aa7e751",
+        "ai_validator_v31": "180241f89cc1660653ae1b52ad6c3f019bbe59712e8e8a22906991c204a25290",
+        "audit_engine": "76dd7dce987a4eb44509b372829109295f272a63d05da7e366a7c92b51fd7fc3",
+        "audit_engine_v3": "10a17f30a59650cf58ba3d24e5d4d02e90dd9ab9148054ff8be9457bcdd49bc5",
+        "diagnosis_context": "7ee6e715e39e5ceb96fc618ccaa1dbd0b8de0e46596dd6c7167d27543220b756",
+        "ground_truth": "95681a40e85d0ed3e33f4e5a5cce110df2fb8f575379833aace74e82fcc1e7bc",
+        "ground_truth_v3": "645a5c4cad83b51cd1e19083811295ce45f297ba640f3a50a022a193dcc4a5b7",
+        "risk_classification": "ee671fab1f196ad30f5f2e3b9ba4656003b808979b399cecf27046b5d5755f6d",
+        "risk_scoring": "14ba3f84adb2199cbd77f05d4b465b104602b9e68fccff0e7847e010f0f7770c"
+    },
+    "objects": {
+        "10a17f30a59650cf58ba3d24e5d4d02e90dd9ab9148054ff8be9457bcdd49bc5": {
+            "sha256": "10a17f30a59650cf58ba3d24e5d4d02e90dd9ab9148054ff8be9457bcdd49bc5",
+            "object_path": "objects/10a17f30a59650cf58ba3d24e5d4d02e90dd9ab9148054ff8be9457bcdd49bc5/source",
+            "size": 10283,
+            "original_source": "C:\\AWS-Audit-Project\\audit\\security_audit_engine_v3.py"
+        },
+        "14ba3f84adb2199cbd77f05d4b465b104602b9e68fccff0e7847e010f0f7770c": {
+            "sha256": "14ba3f84adb2199cbd77f05d4b465b104602b9e68fccff0e7847e010f0f7770c",
+            "object_path": "objects/14ba3f84adb2199cbd77f05d4b465b104602b9e68fccff0e7847e010f0f7770c/source",
+            "size": 5815,
+            "original_source": "C:\\AWS-Audit-Project\\audit\\risk_scoring.py"
+        },
+        "164018201bc5a9603f7afc82f58a4de31991f30e589b3ace392f564bb8d910f5": {
+            "sha256": "164018201bc5a9603f7afc82f58a4de31991f30e589b3ace392f564bb8d910f5",
+            "object_path": "objects/164018201bc5a9603f7afc82f58a4de31991f30e589b3ace392f564bb8d910f5/source",
+            "size": 25759,
+            "original_source": "C:\\AWS-Audit-Project\\backups\\before_module_restructure_20261215_135114\\ai_content_validator.py"
+        },
+        "471267e713f719edfa4e43868c8795c9c99e529a4662d2119d1f21b99aa7e751": {
+            "sha256": "471267e713f719edfa4e43868c8795c9c99e529a4662d2119d1f21b99aa7e751",
+            "object_path": "objects/471267e713f719edfa4e43868c8795c9c99e529a4662d2119d1f21b99aa7e751/source",
+            "size": 16479,
+            "original_source": "C:\\AWS-Audit-Project\\ai\\validate_ai_structured_v3.py"
+        },
+        "4c3731bacae8b4ac82a0b49d76e32d65ccf321d867147ff180e4a77867ab065d": {
+            "sha256": "4c3731bacae8b4ac82a0b49d76e32d65ccf321d867147ff180e4a77867ab065d",
+            "object_path": "objects/4c3731bacae8b4ac82a0b49d76e32d65ccf321d867147ff180e4a77867ab065d/source",
+            "size": 28794,
+            "original_source": "C:\\AWS-Audit-Project\\ai\\ai_content_validator.py"
+        },
+        "645a5c4cad83b51cd1e19083811295ce45f297ba640f3a50a022a193dcc4a5b7": {
+            "sha256": "645a5c4cad83b51cd1e19083811295ce45f297ba640f3a50a022a193dcc4a5b7",
+            "object_path": "objects/645a5c4cad83b51cd1e19083811295ce45f297ba640f3a50a022a193dcc4a5b7/source",
+            "size": 36702,
+            "original_source": "C:\\AWS-Audit-Project\\ground_truth\\security_ground_truth_v3.json"
+        },
+        "76dd7dce987a4eb44509b372829109295f272a63d05da7e366a7c92b51fd7fc3": {
+            "sha256": "76dd7dce987a4eb44509b372829109295f272a63d05da7e366a7c92b51fd7fc3",
+            "object_path": "objects/76dd7dce987a4eb44509b372829109295f272a63d05da7e366a7c92b51fd7fc3/source",
+            "size": 15123,
+            "original_source": "C:\\AWS-Audit-Project\\audit\\security_audit_engine.py"
+        },
+        "7b3ca23ae9502e8dc7bb3b2cab0cf6e0575f717010e161da079c6d026375ed1a": {
+            "sha256": "7b3ca23ae9502e8dc7bb3b2cab0cf6e0575f717010e161da079c6d026375ed1a",
+            "object_path": "objects/7b3ca23ae9502e8dc7bb3b2cab0cf6e0575f717010e161da079c6d026375ed1a/source",
+            "size": 3202,
+            "original_source": "C:\\AWS-Audit-Project\\backups\\before_module_restructure_20261215_135114\\ai_diagnosis_context.py"
+        },
+        "7ee6e715e39e5ceb96fc618ccaa1dbd0b8de0e46596dd6c7167d27543220b756": {
+            "sha256": "7ee6e715e39e5ceb96fc618ccaa1dbd0b8de0e46596dd6c7167d27543220b756",
+            "object_path": "objects/7ee6e715e39e5ceb96fc618ccaa1dbd0b8de0e46596dd6c7167d27543220b756/source",
+            "size": 4954,
+            "original_source": "C:\\AWS-Audit-Project\\ai\\ai_diagnosis_context.py"
+        },
+        "817a8176ca75d75029882935111b153620366e0c3d4e9150924cbd0651726049": {
+            "sha256": "817a8176ca75d75029882935111b153620366e0c3d4e9150924cbd0651726049",
+            "object_path": "objects/817a8176ca75d75029882935111b153620366e0c3d4e9150924cbd0651726049/source",
+            "size": 1422,
+            "original_source": "C:\\AWS-Audit-Project\\backups\\before_ai_validator_v3_20261216_003208\\audit\\risk_classification.py"
+        },
+        "88f114005df13e08284ef54490e0a0159f6493b54a9be44ba7b98b9bed6551a1": {
+            "sha256": "88f114005df13e08284ef54490e0a0159f6493b54a9be44ba7b98b9bed6551a1",
+            "object_path": "objects/88f114005df13e08284ef54490e0a0159f6493b54a9be44ba7b98b9bed6551a1/source",
+            "size": 21436,
+            "original_source": "C:\\AWS-Audit-Project\\backups\\before_ai_validator_v3_20261216_003208\\validate_ai_structured.py"
+        },
+        "95681a40e85d0ed3e33f4e5a5cce110df2fb8f575379833aace74e82fcc1e7bc": {
+            "sha256": "95681a40e85d0ed3e33f4e5a5cce110df2fb8f575379833aace74e82fcc1e7bc",
+            "object_path": "objects/95681a40e85d0ed3e33f4e5a5cce110df2fb8f575379833aace74e82fcc1e7bc/source",
+            "size": 4938,
+            "original_source": "C:\\AWS-Audit-Project\\ground_truth\\security_ground_truth_v2.json"
+        },
+        "ac824419c1fd667e34ff43b81f13532569bfc69cb9a9d51c9cc123de6c89476d": {
+            "sha256": "ac824419c1fd667e34ff43b81f13532569bfc69cb9a9d51c9cc123de6c89476d",
+            "object_path": "objects/ac824419c1fd667e34ff43b81f13532569bfc69cb9a9d51c9cc123de6c89476d/source",
+            "size": 7052,
+            "original_source": "C:\\AWS-Audit-Project\\backups\\before_module_restructure_20261215_135114\\security_audit_engine.py"
+        },
+        "b7aa62cd7c53cc540e191458fbb28c53aea689edc0744e7bb94596cc8298ed33": {
+            "sha256": "b7aa62cd7c53cc540e191458fbb28c53aea689edc0744e7bb94596cc8298ed33",
+            "object_path": "objects/b7aa62cd7c53cc540e191458fbb28c53aea689edc0744e7bb94596cc8298ed33/source",
+            "size": 4143,
+            "original_source": "C:\\AWS-Audit-Project\\backups\\before_ai_validator_v3_20261216_003208\\audit\\risk_scoring.py"
+        },
+        "d8fdafe36525238562e9e00ee105dcea3c38b06f0adaf802ce773ca974f6530a": {
+            "sha256": "d8fdafe36525238562e9e00ee105dcea3c38b06f0adaf802ce773ca974f6530a",
+            "object_path": "objects/d8fdafe36525238562e9e00ee105dcea3c38b06f0adaf802ce773ca974f6530a/source",
+            "size": 5722,
+            "original_source": "C:\\AWS-Audit-Project\\backups\\before_ai_validator_v3_20261216_003208\\audit\\security_audit_engine_v3.py"
+        },
+        "ee671fab1f196ad30f5f2e3b9ba4656003b808979b399cecf27046b5d5755f6d": {
+            "sha256": "ee671fab1f196ad30f5f2e3b9ba4656003b808979b399cecf27046b5d5755f6d",
+            "object_path": "objects/ee671fab1f196ad30f5f2e3b9ba4656003b808979b399cecf27046b5d5755f6d/source",
+            "size": 2675,
+            "original_source": "C:\\AWS-Audit-Project\\audit\\risk_classification.py"
+        },
+        "f3ad4d5a459cfafd4330eba43bc2216ad4d6cab0ae22cd84466f378f0475fcdb": {
+            "sha256": "f3ad4d5a459cfafd4330eba43bc2216ad4d6cab0ae22cd84466f378f0475fcdb",
+            "object_path": "objects/f3ad4d5a459cfafd4330eba43bc2216ad4d6cab0ae22cd84466f378f0475fcdb/source",
+            "size": 24603,
+            "original_source": "C:\\AWS-Audit-Project\\validate_ai_structured.py"
+        },
+        "180241f89cc1660653ae1b52ad6c3f019bbe59712e8e8a22906991c204a25290": {
+            "sha256": "180241f89cc1660653ae1b52ad6c3f019bbe59712e8e8a22906991c204a25290",
+            "object_path": "objects/180241f89cc1660653ae1b52ad6c3f019bbe59712e8e8a22906991c204a25290/source",
+            "size": 18160,
+            "original_source": "ai/validate_ai_structured_v31.py"
+        }
+    },
+    "historical_groups": {
+        "45423e43c7284872b7856d146693724f9e5537854bc1c18c23ff4ea0b9b14a03": {
+            "engine_version": "2.0",
+            "validator_version": "2.1",
+            "fingerprints": {
+                "audit_engine": "ac824419c1fd667e34ff43b81f13532569bfc69cb9a9d51c9cc123de6c89476d",
+                "ground_truth": "95681a40e85d0ed3e33f4e5a5cce110df2fb8f575379833aace74e82fcc1e7bc",
+                "ai_validator": "88f114005df13e08284ef54490e0a0159f6493b54a9be44ba7b98b9bed6551a1",
+                "ai_content_validator": "164018201bc5a9603f7afc82f58a4de31991f30e589b3ace392f564bb8d910f5",
+                "diagnosis_context": "7b3ca23ae9502e8dc7bb3b2cab0cf6e0575f717010e161da079c6d026375ed1a"
+            },
+            "snapshots": [
+                {
+                    "mode": "TEST",
+                    "run_id": "20261208_160134_ea0c5cf4"
+                },
+                {
+                    "mode": "TEST",
+                    "run_id": "20261209_095534_145379f6"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261209_113544_4373bee0"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261209_131159_f702dc24"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261209_132846_cc14a751"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261209_144952_39d404c8"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261210_132310_eddfa4c0"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261210_135934_e84a72e3"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261210_150447_1b1bbfbb"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261210_152248_a86f16a4"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261214_021444_d12f460b"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261215_063342_d2105906"
+                }
+            ],
+            "archive_status": "FINGERPRINT_FILES_COMPLETE",
+            "missing_files": [],
+            "runtime_verified": false
+        },
+        "f54b8c8d57e666d127df33e9b1793d2b2421432a2c517b109864f5b3d42299d1": {
+            "engine_version": "3.0",
+            "validator_version": "2.1",
+            "fingerprints": {
+                "audit_engine": "ac824419c1fd667e34ff43b81f13532569bfc69cb9a9d51c9cc123de6c89476d",
+                "ground_truth": "95681a40e85d0ed3e33f4e5a5cce110df2fb8f575379833aace74e82fcc1e7bc",
+                "ai_validator": "88f114005df13e08284ef54490e0a0159f6493b54a9be44ba7b98b9bed6551a1",
+                "ai_content_validator": "164018201bc5a9603f7afc82f58a4de31991f30e589b3ace392f564bb8d910f5",
+                "diagnosis_context": "7b3ca23ae9502e8dc7bb3b2cab0cf6e0575f717010e161da079c6d026375ed1a",
+                "audit_engine_v3": "d8fdafe36525238562e9e00ee105dcea3c38b06f0adaf802ce773ca974f6530a",
+                "ground_truth_v3": "645a5c4cad83b51cd1e19083811295ce45f297ba640f3a50a022a193dcc4a5b7",
+                "risk_scoring": "b7aa62cd7c53cc540e191458fbb28c53aea689edc0744e7bb94596cc8298ed33",
+                "risk_classification": "817a8176ca75d75029882935111b153620366e0c3d4e9150924cbd0651726049"
+            },
+            "snapshots": [
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261215_172153_59932e18"
+                }
+            ],
+            "archive_status": "FINGERPRINT_FILES_COMPLETE",
+            "missing_files": [],
+            "runtime_verified": false
+        },
+        "368e65eb11ab121bce40a8e16002d2669c5f0937f8fd1b1423fea99c3cc5f754": {
+            "engine_version": "3.0",
+            "validator_version": "3.0",
+            "fingerprints": {
+                "audit_engine": "ac824419c1fd667e34ff43b81f13532569bfc69cb9a9d51c9cc123de6c89476d",
+                "ground_truth": "95681a40e85d0ed3e33f4e5a5cce110df2fb8f575379833aace74e82fcc1e7bc",
+                "ai_validator": "88f114005df13e08284ef54490e0a0159f6493b54a9be44ba7b98b9bed6551a1",
+                "ai_content_validator": "164018201bc5a9603f7afc82f58a4de31991f30e589b3ace392f564bb8d910f5",
+                "diagnosis_context": "7b3ca23ae9502e8dc7bb3b2cab0cf6e0575f717010e161da079c6d026375ed1a",
+                "audit_engine_v3": "d8fdafe36525238562e9e00ee105dcea3c38b06f0adaf802ce773ca974f6530a",
+                "ground_truth_v3": "645a5c4cad83b51cd1e19083811295ce45f297ba640f3a50a022a193dcc4a5b7",
+                "risk_scoring": "b7aa62cd7c53cc540e191458fbb28c53aea689edc0744e7bb94596cc8298ed33",
+                "risk_classification": "817a8176ca75d75029882935111b153620366e0c3d4e9150924cbd0651726049",
+                "ai_validator_v3": "ae290f955b104e352da66b051813a44a113ad24f34003230457aa6b9912b7217"
+            },
+            "snapshots": [
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261216_014702_f1254e1f"
+                },
+                {
+                    "mode": "LIVE",
+                    "run_id": "20261216_065151_1523c8b9"
+                }
+            ],
+            "archive_status": "INCOMPLETE",
+            "missing_files": [
+                "ai_validator_v3"
+            ],
+            "runtime_verified": false
+        }
+    },
+    "excluded_snapshots": [
+        {
+            "mode": "TEST",
+            "run_id": "20261122_134751_fbdbd60a",
+            "reason": "Thiếu SHA256SUMS.txt hợp lệ."
+        },
+        {
+            "mode": "TEST",
+            "run_id": "20261122_134901_aec070c3",
+            "reason": "Thiếu SHA256SUMS.txt hợp lệ."
+        },
+        {
+            "mode": "TEST",
+            "run_id": "20261203_162310_0d1c7314",
+            "reason": "Thiếu SHA256SUMS.txt hợp lệ."
+        },
+        {
+            "mode": "LIVE",
+            "run_id": "20261130_055146_b9fa8076",
+            "reason": "Thiếu SHA256SUMS.txt hợp lệ."
+        },
+        {
+            "mode": "LIVE",
+            "run_id": "20261203_162604_1d777a12",
+            "reason": "Thiếu SHA256SUMS.txt hợp lệ."
+        }
+    ],
+    "scan_errors": []
+}

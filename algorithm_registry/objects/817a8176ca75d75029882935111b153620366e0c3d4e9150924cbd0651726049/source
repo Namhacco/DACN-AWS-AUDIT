@@ -1,0 +1,55 @@
+CLASSIFICATION_VERSION = "1.0"
+
+REVIEW_RULES = {
+    "SG-007",
+    "SG-008",
+    "SG-009"
+}
+
+
+def classify_risk(score, rule_id):
+    if type(score) is not int or not 0 <= score <= 100:
+        raise ValueError("Invalid risk score")
+
+    if rule_id not in {
+        f"SG-{i:03d}" for i in range(1, 10)
+    }:
+        raise ValueError("Unsupported rule")
+
+    if score >= 90:
+        severity = "CRITICAL"
+    elif score >= 75:
+        severity = "HIGH"
+    elif score >= 50:
+        severity = "MEDIUM"
+    elif score >= 25:
+        severity = "LOW"
+    else:
+        severity = "INFO"
+
+    requires_review = rule_id in REVIEW_RULES
+
+    return {
+        "classification_version": CLASSIFICATION_VERSION,
+        "score": score,
+        "score_severity": severity,
+        "requires_context_review": requires_review,
+        "assessment_status": (
+            "REVIEW" if requires_review
+            else "RULE_MATCHED"
+        ),
+        "status": "PROVISIONAL",
+        "reason": (
+            "Operational context must be assessed"
+            if requires_review
+            else "Matched configuration risk criteria"
+        )
+    }
+
+
+if __name__ == "__main__":
+    print("AWS RISK CLASSIFICATION MODULE")
+    print("VERSION:", CLASSIFICATION_VERSION)
+    print("SEVERITY LEVELS: 5")
+    print("CONTEXT REVIEW: SUPPORTED")
+    print("MODULE INITIALIZATION: PASS")

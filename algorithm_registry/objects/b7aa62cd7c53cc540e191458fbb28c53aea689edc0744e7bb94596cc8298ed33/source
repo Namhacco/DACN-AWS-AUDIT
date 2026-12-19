@@ -1,0 +1,157 @@
+MODEL_VERSION = "1.1"
+
+MAX_SCORES = {
+    "exposure": 30,
+    "service_sensitivity": 35,
+    "traffic_direction": 15,
+    "permission_scope": 20
+}
+
+SERVICE_SCORES = {
+    "SG-001": 35,
+    "SG-002": 35,
+    "SG-003": 35,
+    "SG-004": 30,
+    "SG-005": 30,
+    "SG-006": 30,
+    "SG-007": 10,
+    "SG-008": 5,
+    "SG-009": 15
+}
+
+
+def calculate_risk(finding):
+    rule_id = finding["RuleId"]
+    direction = finding["Direction"]
+    protocol = finding["Protocol"]
+    sources = finding["Sources"]
+
+    if rule_id not in SERVICE_SCORES:
+        raise ValueError("Unsupported rule")
+
+    if direction not in ("inbound", "outbound"):
+        raise ValueError("Invalid traffic direction")
+
+    public_sources = sorted(
+        set(sources) & {"0.0.0.0/0", "::/0"}
+    )
+
+    if not public_sources:
+        raise ValueError("No unrestricted CIDR")
+
+    exposure_scores = {
+        "SG-001": 30,
+        "SG-002": 30,
+        "SG-003": 30,
+        "SG-004": 30,
+        "SG-005": 30,
+        "SG-006": 30,
+        "SG-007": 5,
+        "SG-008": 0,
+        "SG-009": 10
+    }
+
+    exposure = exposure_scores[rule_id]
+    sensitivity = SERVICE_SCORES[rule_id]
+
+    direction_score = (
+        15 if direction == "inbound" else 5
+    )
+
+    if rule_id in ("SG-007", "SG-008"):
+        direction_score = 0
+
+    start = finding.get("FromPort")
+    end = finding.get("ToPort")
+
+    if protocol == "-1":
+        scope = 20
+        scope_reason = "All protocols"
+
+    elif (
+        type(start) is int
+        and type(end) is int
+        and 0 <= start <= end <= 65535
+    ):
+        if start < end:
+            scope = 15
+            scope_reason = "Multiple ports"
+        else:
+            scope = 5
+            scope_reason = "Single port"
+
+        if rule_id in ("SG-001", "SG-002"):
+            scope = 20 if start < end else 15
+            scope_reason = (
+                "Remote administration permission"
+            )
+
+    else:
+        raise ValueError("Invalid permission scope")
+
+    components = {
+        "exposure": {
+            "score": exposure,
+            "max_score": 30,
+            "reason": "Public exposure adjusted by service policy",
+            "evidence": public_sources
+        },
+        "service_sensitivity": {
+            "score": sensitivity,
+            "max_score": 35,
+            "reason": "Project service sensitivity policy",
+            "evidence": finding["Service"]
+        },
+        "traffic_direction": {
+            "score": direction_score,
+            "max_score": 15,
+            "reason": "Traffic direction adjusted by service policy",
+            "evidence": direction
+        },
+        "permission_scope": {
+            "score": scope,
+            "max_score": 20,
+            "reason": scope_reason,
+            "evidence": {
+                "protocol": protocol,
+                "from_port": start,
+                "to_port": end
+            }
+        }
+    }
+
+    total = sum(
+        item["score"]
+        for item in components.values()
+    )
+
+    if not 0 <= total <= 100:
+        raise ValueError("Invalid risk score")
+
+    return {
+        "model_version": MODEL_VERSION,
+        "method": "ADDITIVE_CONFIGURATION_RISK",
+        "status": "PROVISIONAL",
+        "formula": "E + S + D + P",
+        "score": total,
+        "max_score": 100,
+        "components": components,
+        "legacy_score": finding["RiskScore"],
+        "legacy_severity": finding["Severity"],
+        "limitations": [
+            "Internal project scoring model",
+            "Not a CVSS score",
+            "Not an attack probability",
+            "Actual reachability is not assessed",
+            "Actual business impact is not assessed"
+        ]
+    }
+
+
+if __name__ == "__main__":
+    print("AWS RISK SCORING MODULE")
+    print("MODEL VERSION:", MODEL_VERSION)
+    print("TOTAL CRITERIA:", len(MAX_SCORES))
+    print("MAXIMUM SCORE:", sum(MAX_SCORES.values()))
+    print("SUPPORTED RULES:", len(SERVICE_SCORES))
+    print("MODULE INITIALIZATION: PASS")

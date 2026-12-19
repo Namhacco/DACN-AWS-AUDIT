@@ -1,0 +1,312 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Kiểm toán bảo mật AWS</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <script defer src="{{ url_for('static', filename='js/admin_common.js') }}"></script>
+    <script defer
+            src="{{ url_for('static', filename='js/findings.js') }}">
+    </script>
+    <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+</head>
+
+<body>
+
+    {% include 'partials/sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <h2>Kiểm toán bảo mật</h2>
+            <span class="status" id="finding-status">
+                Đang tải dữ liệu...
+            </span>
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+                <h1>Phát hiện sai lệch bảo mật</h1>
+                <p>
+                    Kiểm tra cấu hình Security Group
+                    theo bộ quy tắc Ground Truth <strong id="ground-truth-description">--</strong>.
+                </p>
+            </div>
+
+            <div class="data-info">
+                <p>Nguồn: Snapshot AWS (LIVE)</p>
+                <p>Run ID: <strong id="run-id">--</strong></p>
+                <p>Tính toàn vẹn:
+                    <strong id="integrity">--</strong>
+                </p>
+                <p>Audit Engine:
+                    <strong id="audit-engine-version">--</strong>
+                </p>
+
+                <p>Ground Truth:
+                    <strong id="ground-truth-version">--</strong>
+                </p>
+
+                <p>Dữ liệu không phải giám sát thời gian thực.</p>
+                <p id="finding-error" class="error-text"></p>
+            </div>
+
+            <div class="cards">
+
+                <div class="card">
+                    <p>Tổng phát hiện</p>
+                    <h2 id="total-findings">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Nghiêm trọng</p>
+                    <h2 id="critical-count" style="color:#dc2626">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Cao</p>
+                    <h2 id="high-count" style="color:#ea580c">--</h2>
+                </div>
+
+                <div class="card" id="legacy-review-card">
+                    <p>Cần xem xét</p>
+                    <h2 id="review-count" style="color:#ca8a04">--</h2>
+                </div>
+
+                <div class="card" id="medium-card"
+                     style="display:none">
+                    <p>Trung bình</p>
+                    <h2 id="medium-count" style="color:#ca8a04">--</h2>
+                </div>
+
+                <div class="card" id="low-card"
+                     style="display:none">
+                    <p>Thấp</p>
+                    <h2 id="low-count" style="color:#16a34a">--</h2>
+                </div>
+
+                <div class="card">
+                    <p>Thông tin</p>
+                    <h2 id="info-count" style="color:#2563eb">--</h2>
+                </div>
+
+            </div>
+
+            <div class="cards" id="context-review-section"
+                 style="display:none">
+
+                <div class="card">
+                    <p>Yêu cầu xem xét ngữ cảnh</p>
+                    <h2 id="context-review-count"
+                        style="color:#ca8a04">--</h2>
+                    <small>Không phải một mức độ nghiêm trọng.</small>
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Danh sách phát hiện bảo mật</h3>
+
+                <div class="resource-filters">
+
+                    <input id="finding-search"
+                           type="text"
+                           placeholder="Tìm Security Group, dịch vụ, quy tắc...">
+
+                    <select id="severity-filter">
+                        <option value="">Tất cả mức độ</option>
+                        <option value="CRITICAL">Nghiêm trọng</option>
+                        <option value="HIGH">Cao</option>
+                        <option value="REVIEW">Cần xem xét</option>
+                        <option value="MEDIUM" hidden disabled>Trung bình</option>
+                        <option value="LOW" hidden disabled>Thấp</option>
+                        <option value="INFO">Thông tin</option>
+                    </select>
+
+                    <select id="direction-filter">
+                        <option value="">Tất cả hướng</option>
+                        <option value="inbound">Inbound</option>
+                        <option value="outbound">Outbound</option>
+                    </select>
+
+                </div>
+
+                <p id="display-count" class="finding-count"></p>
+
+                <div class="table-wrapper">
+
+                    <table class="resource-table">
+                        <thead>
+                            <tr>
+                                <th>Quy tắc</th>
+                                <th>Security Group</th>
+                                <th>Dịch vụ</th>
+                                <th>Hướng</th>
+                                <th>Cổng</th>
+                                <th>Nguồn/Đích</th>
+                                <th>Mức độ</th>
+                                <th>Điểm</th>
+                                <th>Chi tiết</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="finding-table"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="panel resource-panel"
+                 id="finding-detail" hidden>
+
+                <h3 id="detail-title"></h3>
+
+                <div class="finding-detail-info">
+
+                    <p>Finding ID:
+                        <strong id="detail-id"></strong>
+                    </p>
+
+                    <p>Security Group:
+                        <strong id="detail-group"></strong>
+                    </p>
+
+                    <p>VPC ID:
+                        <strong id="detail-vpc"></strong>
+                    </p>
+
+                    <p>Mức độ:
+                        <strong id="detail-severity"></strong>
+                    </p>
+
+                    <p>Điểm rủi ro:
+                        <strong id="detail-score"></strong>
+                    </p>
+
+                </div>
+
+                <h4>Sai lệch cấu hình phát hiện được</h4>
+
+                <div class="finding-issue"
+                     id="detail-issue"></div>
+
+                <section id="detail-v3-section" hidden>
+
+                    <h4>Phân tích điểm rủi ro</h4>
+
+                    <div class="finding-detail-info">
+
+                        <p>Mô hình tính điểm:
+                            <strong id="detail-risk-model"></strong>
+                        </p>
+
+                        <p>Công thức:
+                            <strong id="detail-risk-formula"></strong>
+                        </p>
+
+                        <p>Trạng thái đánh giá:
+                            <strong id="detail-assessment-status"></strong>
+                        </p>
+
+                        <p>Yêu cầu xem xét ngữ cảnh:
+                            <strong id="detail-context-review"></strong>
+                        </p>
+
+                    </div>
+
+                    <div id="detail-risk-components"></div>
+
+                    <p class="finding-warning">
+                        Điểm rủi ro được tính theo mô hình nội bộ
+                        của đồ án, không phải điểm CVSS hay xác suất
+                        xảy ra tấn công.
+                    </p>
+
+                    <h4>Bằng chứng phát hiện</h4>
+
+                    <div id="detail-detection-evidence"></div>
+
+                    <h4>Mục tiêu bảo mật</h4>
+                    <p id="detail-security-objective"></p>
+
+                    <h4>Ảnh hưởng tiềm ẩn</h4>
+                    <div id="detail-potential-impact"></div>
+
+                    <h4>Phương án khắc phục theo Ground Truth</h4>
+                    <div id="detail-remediation-steps"></div>
+
+                    <h4>Tiêu chí tái kiểm toán</h4>
+                    <div id="detail-verification-criteria"></div>
+
+                    <h4>Giới hạn đánh giá</h4>
+                    <div id="detail-limitations"></div>
+
+                    <h4>Tài liệu tham chiếu</h4>
+                    <div id="detail-references"></div>
+
+                </section>
+
+                <h4>Nguyên nhân theo phân tích AI</h4>
+                <p class="diagnosis-text" id="detail-cause"></p>
+
+                <h4>Nguy cơ bảo mật</h4>
+                <p class="diagnosis-text" id="detail-risk"></p>
+
+                <h4>Đề xuất khắc phục</h4>
+                <p class="diagnosis-text" id="detail-recommendation"></p>
+
+                <h4>Kết quả kiểm chứng AI</h4>
+                <strong id="detail-ai-status"></strong>
+
+                <ul id="detail-reasons"></ul>
+
+                {% if can('EXECUTE_AI_REMEDIATION') %}
+                <section id="remediation-section" class="admin-form" hidden>
+                    <h4 class="sub-heading">Đề xuất khắc phục (cần ADMIN phê duyệt)</h4>
+                    <p class="note">
+                        Tham số lấy từ dữ liệu kiểm toán của finding (không lấy từ văn bản AI).
+                        Yêu cầu sẽ qua Safety Check, chờ phê duyệt và chỉ thay đổi AWS khi được thực thi.
+                    </p>
+                    <label>CIDR cần thu hồi
+                        <select id="remediation-cidr"></select>
+                    </label>
+                    <label>Lý do
+                        <textarea id="remediation-justification" rows="2" minlength="10" maxlength="1000"></textarea>
+                    </label>
+                    <div class="form-actions">
+                        <button type="button" id="remediation-submit" class="btn-warning">Tạo đề xuất thu hồi rule</button>
+                    </div>
+                    <p class="note" id="remediation-result" role="status"></p>
+                </section>
+                {% endif %}
+
+                <p class="finding-warning">
+                    Khuyến nghị AI cần được người quản trị
+                    đánh giá trước khi áp dụng.
+                    Hệ thống không tự động thay đổi AWS.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
+
+
+
+
+
