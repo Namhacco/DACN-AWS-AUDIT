@@ -329,8 +329,14 @@ function renderFindings() {
  * @param {string} id - ID phần tử chứa.
  * @param {*} value - Dữ liệu cần hiển thị.
  */
+function viText(value) {
+    return window.ViText ? window.ViText.translate(value) : value;
+}
+
+
 function renderDetailValue(id, value) {
 
+    const vi = window.ViText ? window.ViText.translate : (text => text);
     const container = document.getElementById(id);
     container.replaceChildren();
 
@@ -344,7 +350,7 @@ function renderDetailValue(id, value) {
 
             li.textContent = typeof item === "object"
                 ? JSON.stringify(item)
-                : String(item);
+                : vi(String(item));
 
             list.appendChild(li);
         });
@@ -364,7 +370,7 @@ function renderDetailValue(id, value) {
 
     } else {
 
-        container.textContent = value ?? "--";
+        container.textContent = vi(value ?? "--");
     }
 }
 
@@ -402,7 +408,7 @@ function renderRiskDetails(f) {
 
     setText(
         "detail-assessment-status",
-        classification.status
+        viText(classification.status)
     );
 
     setText(
@@ -448,7 +454,7 @@ function renderRiskDetails(f) {
 
             const reason = document.createElement("p");
 
-            reason.textContent = component.reason;
+            reason.textContent = viText(component.reason);
 
             block.append(label, progress, reason);
             components.appendChild(block);

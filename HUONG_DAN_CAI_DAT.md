@@ -308,6 +308,8 @@ Nếu bản cập nhật có migration mới trong `database\migrations\` (số 
 | Kiểm toán báo sai tài khoản AWS | Profile trỏ sai account | Làm lại Bước 6, kiểm tra `get-caller-identity` |
 | AI chẩn đoán không phản hồi | Ollama chưa chạy hoặc chưa có model | Làm lại Bước 7 |
 | `ModuleNotFoundError` | Chưa cài thư viện hoặc chạy sai Python | Chạy bằng `.\.venv\Scripts\python.exe`, làm lại Bước 3 |
+| Tên quyền lỗi dấu, ví dụ `Chạy kiá»ƒm toÃ¡n` | File schema từng được chạy mà không đọc theo UTF-8 (thiếu `-f 65001`, hoặc mở bằng công cụ khác) | Chạy `.\.venv\Scripts\python.exe tools\repair_permission_text.py` để xem, rồi thêm `--apply` để sửa. Chỉ sửa tên và mô tả quyền |
+| Thông báo `Không thể xử lý yêu cầu quản trị (mã lỗi XXXXXXXX)` | Lỗi bên trong máy chủ | Tìm mã lỗi đó trong cửa sổ PowerShell đang chạy `web_app.py`; các dòng ngay dưới là nguyên nhân |
 
 ## Tham khảo
 

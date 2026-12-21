@@ -1,8 +1,8 @@
-/*
+﻿/*
   Luoc do day du cua database AWS_Security_Audit (tu dong xuat bang tools/export_schema.py).
   Ngay xuat: 2026-12-20. Da bao gom migration 001-005.
   Chi co cau truc va du lieu danh muc; KHONG co tai khoan, mat khau hay ket qua kiem toan.
-  Chay tren database RONG: sqlcmd -S <server> -E -C -d AWS_Security_Audit -i 000_full_schema.sql
+  Chay tren database RONG: sqlcmd -S <server> -E -C -d AWS_Security_Audit -b -f 65001 -i 000_full_schema.sql
 */
 
 SET ANSI_NULLS ON;

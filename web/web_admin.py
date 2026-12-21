@@ -108,9 +108,19 @@ def handle_errors(view):
         except AdminError as error:
             return json_error(str(error), error.status_code)
 
-        except Exception:
-            current_app.logger.exception("Admin API error: %s", request.endpoint)
-            return json_error("Không thể xử lý yêu cầu quản trị.", 500)
+        except Exception as error:
+            # Ma tra cuu ngan: nguoi dung bao ma nay, quan tri tim dung dong
+            # traceback trong cua so chay web_app.py. Khong dua chi tiet loi ra giao dien.
+            reference = secrets.token_hex(4).upper()
+            current_app.logger.exception(
+                "Admin API error [%s] %s: %s",
+                reference, request.endpoint, type(error).__name__
+            )
+            return json_error(
+                f"Không thể xử lý yêu cầu quản trị (mã lỗi {reference}). "
+                "Xem cửa sổ đang chạy web_app.py để biết chi tiết.",
+                500
+            )
 
     return wrapper
 

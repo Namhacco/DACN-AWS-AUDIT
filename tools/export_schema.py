@@ -213,7 +213,7 @@ def main():
             "/*\n  Luoc do day du cua database AWS_Security_Audit (tu dong xuat bang tools/export_schema.py).\n"
             f"  Ngay xuat: {date.today().isoformat()}. Da bao gom migration 001-005.\n"
             "  Chi co cau truc va du lieu danh muc; KHONG co tai khoan, mat khau hay ket qua kiem toan.\n"
-            "  Chay tren database RONG: sqlcmd -S <server> -E -C -d AWS_Security_Audit -i 000_full_schema.sql\n*/\n",
+            "  Chay tren database RONG: sqlcmd -S <server> -E -C -d AWS_Security_Audit -b -f 65001 -i 000_full_schema.sql\n*/\n",
             "SET ANSI_NULLS ON;\nSET QUOTED_IDENTIFIER ON;\nGO\n",
         ]
         parts += [create_table(cursor, t) for t in all_tables]
@@ -231,7 +231,8 @@ def main():
         connection.close()
 
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_text("\n".join(parts), encoding="utf-8")
+    # utf-8-sig: co BOM de sqlcmd/SSMS luon doc dung tieng Viet, ke ca khi thieu -f 65001.
+    OUTPUT.write_text("\n".join(parts), encoding="utf-8-sig")
     print(f"Da xuat: {OUTPUT} ({len(all_tables)} bang)")
 
 
