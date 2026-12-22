@@ -98,13 +98,8 @@ function getReportVersions(report) {
 
     const validator = report.ai_validator_version;
 
-    const supported =
-        (engine === "2.0" && validator === "2.1") ||
-        (engine === "3.0" && validator === "2.1") ||
-        (engine === "3.0" && validator === "3.0") ||
-        (engine === "3.0" && validator === "3.1");
-
-    if (!supported) {
+    // Cap phien ban da duoc backend doi chieu voi Algorithm Registry.
+    if (!engine || !validator) {
         return unknown;
     }
 

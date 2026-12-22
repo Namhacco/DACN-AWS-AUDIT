@@ -10,6 +10,7 @@ from apscheduler.schedulers.background import (
 )
 
 from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.interval import IntervalTrigger
 
 from audit import algorithm_registry as registry
 from web.web_audit_runner import start_audit
@@ -86,7 +87,9 @@ def initialize_scheduler():
             configure_schedule(
                 enabled=config["enabled"],
                 hour=config["hour"],
-                minute=config["minute"]
+                minute=config["minute"],
+                mode=config["mode"],
+                interval_minutes=config["interval_minutes"]
             )
 
             # Cho phep lich hoat dong sau khi cau hinh thanh cong.
@@ -105,7 +108,9 @@ def initialize_scheduler():
 def configure_schedule(
     enabled,
     hour=8,
-    minute=0
+    minute=0,
+    mode="daily",
+    interval_minutes=60
 ):
     """Thêm, cập nhật hoặc gỡ bỏ cron job kiểm toán tự động theo cấu hình."""
     if type(enabled) is not bool:
@@ -126,6 +131,24 @@ def configure_schedule(
             "Phut phai nam trong khoang 0-59."
         )
 
+    if mode not in ("interval", "daily"):
+
+        raise ValueError(
+            "Che do kiem toan dinh ky khong hop le."
+        )
+
+    if type(interval_minutes) is not int or not 15 <= interval_minutes <= 1440:
+
+        raise ValueError(
+            "Chu ky phai tu 15 den 1440 phut."
+        )
+
+    trigger = (
+        IntervalTrigger(minutes=interval_minutes, timezone=TIMEZONE)
+        if mode == "interval"
+        else CronTrigger(hour=hour, minute=minute, timezone=TIMEZONE)
+    )
+
     with LOCK:
 
         if not scheduler.running:
@@ -141,11 +164,7 @@ def configure_schedule(
             scheduler.add_job(
                 execute_scheduled_audit,
 
-                trigger=CronTrigger(
-                    hour=hour,
-                    minute=minute,
-                    timezone=TIMEZONE
-                ),
+                trigger=trigger,
 
                 id=JOB_ID,
 

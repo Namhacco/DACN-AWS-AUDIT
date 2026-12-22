@@ -388,6 +388,19 @@ def start_session(user):
     session["csrf_token"] = secrets.token_hex(32)
 
 
+def can_view_project_resources(permissions):
+    """Xem tai nguyen AWS cua du an: quyen VIEW_AWS_RESOURCES phai bao phu dung Account/Region du an
+    (quyen gioi han vung khac khong duoc xem toan bo tai nguyen)."""
+    from aws_management import config as aws_config
+
+    return permissions is not None and permissions.allows(
+        "VIEW_AWS_RESOURCES",
+        strict=True,
+        account_id=aws_config.AWS_ACCOUNT_ID,
+        region=aws_config.AWS_REGION
+    )
+
+
 def current_user():
 
     return getattr(g, "current_user", None)

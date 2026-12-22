@@ -167,6 +167,7 @@
                             <tr>
                                 <th>Quy tắc</th>
                                 <th>Security Group</th>
+                                <th>Rule bị phân tích</th>
                                 <th>Dịch vụ</th>
                                 <th>Điểm rủi ro</th>
                                 <th>Kiểm chứng AI</th>
@@ -197,8 +198,32 @@
                         <strong id="detail-group"></strong>
                     </p>
 
+                    <p>VPC:
+                        <strong id="detail-vpc"></strong>
+                    </p>
+
+                    <p>Chiều lưu lượng:
+                        <strong id="detail-direction"></strong>
+                    </p>
+
+                    <p>Giao thức:
+                        <strong id="detail-protocol"></strong>
+                    </p>
+
+                    <p>Cổng:
+                        <strong id="detail-port"></strong>
+                    </p>
+
+                    <p><span id="detail-cidr-label">CIDR</span>:
+                        <strong id="detail-cidr"></strong>
+                    </p>
+
                     <p>Dịch vụ:
                         <strong id="detail-service"></strong>
+                    </p>
+
+                    <p>Mức theo luật (Ground Truth):
+                        <strong id="detail-rule-severity"></strong>
                     </p>
 
                     <p>Điểm rủi ro:
@@ -227,9 +252,16 @@
 
                 </div>
 
-                <h4>Dữ liệu sai lệch đầu vào</h4>
+                <p class="diagnosis-text" id="detail-rule-note" hidden></p>
+
+                <h4>Audit Engine phát hiện (dữ liệu gốc, không do AI viết)</h4>
                 <div class="finding-issue"
                      id="detail-issue"></div>
+
+                <p class="diagnosis-text">
+                    Mục 1–3 do AI viết dựa trên đúng rule ở trên, chỉ để tham khảo;
+                    dữ liệu gốc là phần Audit Engine.
+                </p>
 
                 <h4>1. Phân tích nguyên nhân</h4>
                 <p class="diagnosis-text"

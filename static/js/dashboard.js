@@ -322,9 +322,11 @@ async function auditRequest(url, options = {}) {
     const result = await response.json();
 
     if (!response.ok || result.status !== "SUCCESS") {
-        throw new Error(
+        const error = new Error(
             result.message || "Yêu cầu thất bại."
         );
+        error.status = response.status;
+        throw error;
     }
 
     return result;
@@ -433,6 +435,11 @@ async function monitorAudit() {
             "Không thể lấy trạng thái: "
             + error.message
         );
+
+        // Hết phiên / không có quyền: dừng hẳn, thử lại vô ích.
+        if (error.status === 401 || error.status === 403) {
+            return;
+        }
 
         // Thử kết nối lại sau 5 giây nếu mất kết nối tạm thời
         setTimeout(monitorAudit, 5000);

@@ -57,13 +57,16 @@
                     el("td", {}, item.requested_by_name),
                     el("td", {}, formatTime(item.requested_at)),
                     el("td", {}, statusBadge(item.status)),
-                    el("td", {}, el("button", { type: "button", class: "btn-secondary", onclick: () => showDetail(item.request_id) }, "Xem"))
+                    el("td", {}, el("button", { type: "button", class: "btn-secondary", onclick: () => showDetail(item.request_id).catch((error) => {
+                        document.getElementById("changes-error").textContent = error.message;
+                    }) }, "Xem"))
                 ));
             }
             if (!result.data.length) {
                 body.append(el("tr", {}, el("td", { colspan: 9 }, "Chưa có yêu cầu nào.")));
             }
             document.getElementById("changes-status").textContent = `${result.data.length} yêu cầu`;
+            document.getElementById("changes-error").textContent = "";
         } catch (error) {
             document.getElementById("changes-error").textContent = error.message;
         }
@@ -128,6 +131,7 @@
 
         toast(result.message || successText, result.data.status === "SUCCEEDED" || result.data.status === "APPROVED" ? "success" : "error");
         await Promise.all([loadList(), loadAlerts()]);
+        window.SidebarBadges?.refresh();
         await showDetail(result.data.request_id);
     }
 

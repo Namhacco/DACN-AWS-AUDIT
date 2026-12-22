@@ -41,5 +41,18 @@ class EnabledActionsTests(unittest.TestCase):
             self.assertEqual(A.get_action(code).code, code)
 
 
+class StoredDisabledActionTests(unittest.TestCase):
+
+    def test_request_with_disabled_action_gives_clear_409(self):
+        from types import SimpleNamespace
+        from aws_management import execution_engine as engine
+
+        with self.assertRaises(engine.ChangeError) as caught:
+            engine._stored_action(SimpleNamespace(ActionType="TAG_SET"))
+
+        self.assertEqual(caught.exception.status_code, 409)
+        self.assertIn("đã tắt", str(caught.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

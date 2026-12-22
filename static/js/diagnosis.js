@@ -53,6 +53,89 @@ function displayService(service) {
 
 
 /**
+ * Mô tả rule AWS mà phát hiện này đánh giá (lấy nguyên dữ liệu Audit Engine, không qua AI).
+ */
+function directionLabel(direction) {
+
+    return direction === "inbound"
+        ? "Inbound (đi vào)"
+        : direction === "outbound"
+            ? "Outbound (đi ra)"
+            : direction;
+}
+
+function protocolLabel(protocol) {
+
+    const value = String(protocol ?? "");
+
+    if (value === "-1") {
+        return "Tất cả giao thức (-1)";
+    }
+
+    return value ? value.toUpperCase() : null;
+}
+
+function portLabel(f) {
+
+    if (f.port !== null && f.port !== undefined) {
+        return String(f.port);
+    }
+
+    return String(f.protocol) === "-1"
+        ? "Tất cả cổng"
+        : null;
+}
+
+function cidrLabel(f) {
+
+    return f.direction === "outbound"
+        ? "CIDR đích"
+        : "CIDR nguồn";
+}
+
+function ruleSummary(f) {
+
+    return [
+        f.direction === "inbound" ? "Vào" : "Ra",
+        protocolLabel(f.protocol),
+        portLabel(f),
+        (f.sources || []).join(", ")
+    ].filter(Boolean).join(", ");
+}
+
+const SEVERITY_LABELS = {
+    CRITICAL: "Nghiêm trọng",
+    HIGH: "Cao",
+    MEDIUM: "Trung bình",
+    LOW: "Thấp",
+    REVIEW: "Cần xem xét",
+    INFO: "Thông tin"
+};
+
+function severityText(code) {
+
+    return SEVERITY_LABELS[code]
+        ? `${SEVERITY_LABELS[code]} (${code})`
+        : code;
+}
+
+function ruleNote(f) {
+
+    const allTraffic = String(f.protocol) === "-1";
+    const publicCidr = (f.sources || []).some(s => s === "0.0.0.0/0" || s === "::/0");
+
+    if (f.direction === "outbound" && allTraffic && publicCidr) {
+        return "Lưu ý: đây là rule đi ra (outbound), không phải rule đi vào. "
+            + "AWS tự thêm rule \"cho phép mọi lưu lượng ra 0.0.0.0/0\" khi tạo Security Group mới, "
+            + "nên phát hiện này thường đến từ rule mặc định đó. Các rule đi vào dùng dải IP nội bộ "
+            + "(vd. 10.x.x.x) không vi phạm bộ luật nên không có phát hiện riêng.";
+    }
+
+    return null;
+}
+
+
+/**
  * Kiểm tra dữ liệu hiện tại có sử dụng Audit Engine 3.0 hay không.
  * @returns {boolean} True nếu là Engine 3.0.
  */
@@ -239,7 +322,7 @@ function renderDiagnosis() {
 
         const cell = document.createElement("td");
 
-        cell.colSpan = 6;
+        cell.colSpan = 7;
 
         cell.textContent =
             "Không tìm thấy kết quả phù hợp.";
@@ -261,6 +344,8 @@ function renderDiagnosis() {
 
             f.group_name,
 
+            ruleSummary(f),
+
             displayService(f.service),
 
             getRiskScore(f) + "/100",
@@ -278,10 +363,10 @@ function renderDiagnosis() {
             row.appendChild(cell);
         });
 
-        row.cells[4].style.color =
+        row.cells[5].style.color =
             aiColors[f.ai.status];
 
-        row.cells[4].style.fontWeight = "bold";
+        row.cells[5].style.fontWeight = "bold";
 
         const cell = document.createElement("td");
 
@@ -321,10 +406,30 @@ function showDiagnosis(f) {
 
     setText("detail-group", f.group_id);
 
+    setText("detail-vpc", f.vpc_id);
+
+    setText("detail-direction", directionLabel(f.direction));
+
+    setText("detail-protocol", protocolLabel(f.protocol));
+
+    setText("detail-port", portLabel(f));
+
+    setText("detail-cidr-label", cidrLabel(f));
+
+    setText("detail-cidr", (f.sources || []).join(", ") || null);
+
     setText(
         "detail-service",
         displayService(f.service)
     );
+
+    setText("detail-rule-severity", severityText(f.severity));
+
+    const note = ruleNote(f);
+
+    setText("detail-rule-note", note);
+
+    setHidden("detail-rule-note", !note);
 
     setText(
         "detail-score",
@@ -360,7 +465,7 @@ function showDiagnosis(f) {
 
         setText(
             "detail-severity",
-            f.calculated_severity
+            severityText(f.calculated_severity)
         );
 
         setText(

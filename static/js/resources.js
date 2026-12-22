@@ -326,15 +326,12 @@ function renderResourceVersions(data) {
 
     const validator = data.ai_validator_version;
 
-    const supported =
-        (engine === "2.0" && validator === "2.1") ||
-        (engine === "3.0" && validator === "2.1") ||
-        (engine === "3.0" && validator === "3.0");
-
-    if (!supported) {
+    // Backend da doi chieu cap phien ban voi Algorithm Registry (verify_version_metadata);
+    // frontend chi kiem tra du lieu co mat, khong giu danh sach phien ban rieng.
+    if (!engine || !validator) {
 
         throw new Error(
-            "Unsupported resource snapshot versions."
+            "Snapshot tài nguyên thiếu thông tin phiên bản Audit Engine / AI Validator."
         );
     }
 

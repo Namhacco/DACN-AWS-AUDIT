@@ -19,7 +19,8 @@ from aws_management import inventory
 from database.database import get_connection
 
 from web import web_audit_runner
-from web.web_access import current_user, json_error
+from web.web_scheduler_config import load_scheduler_config
+from web.web_access import can_view_project_resources, current_user, json_error
 
 
 changes_bp = Blueprint("changes", __name__)
@@ -86,6 +87,8 @@ def changes_page():
 @changes_bp.route("/api/infrastructure/inventory")
 @handle
 def inventory_api():
+    if not can_view_project_resources(g.permissions):
+        return json_error("Quyền xem tài nguyên của bạn không bao gồm Account/Region của dự án.", 403)
     data = inventory.collect_inventory()
     return success(data)
 
@@ -182,9 +185,20 @@ def execute_api(request_id):
 REAUDIT_STATUSES = frozenset({"SUCCEEDED", "VERIFICATION_FAILED"})
 
 
+def after_change_enabled():
+    """Cài đặt "Kiểm toán sau khi thay đổi AWS" (mặc định bật; đọc lỗi -> vẫn kiểm toán cho an toàn)."""
+    if not aws_config.AUTO_REAUDIT_AFTER_CHANGE:
+        return False
+    try:
+        return load_scheduler_config()["after_change"]
+    except Exception:
+        current_app.logger.exception("Không đọc được cài đặt kiểm toán sau thay đổi")
+        return True
+
+
 def trigger_reaudit(item):
     """Tự kiểm toán lại sau thay đổi; lỗi khởi động kiểm toán không làm hỏng kết quả thực thi."""
-    if not aws_config.AUTO_REAUDIT_AFTER_CHANGE or item.get("status") not in REAUDIT_STATUSES:
+    if item.get("status") not in REAUDIT_STATUSES or not after_change_enabled():
         return None
     try:
         return web_audit_runner.request_reaudit(f"Sau thay đổi #{item['request_id']}")

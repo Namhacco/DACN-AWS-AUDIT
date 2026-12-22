@@ -1094,7 +1094,8 @@ tr.row-selected td {
 /* Admin: xanh lo (cyan/teal) */
 .sidebar-admin,
 .sidebar-admin ~ .main-content,
-.sidebar-admin ~ .toast-host {
+.sidebar-admin ~ .toast-host,
+.sidebar-admin ~ dialog {
     --navy-900: #052c38;
     --navy-800: #0a4152;
     --navy-700: #0e5f74;
@@ -1116,7 +1117,8 @@ tr.row-selected td {
 /* Nhan vien: xam (nen sang, chu xam dam). Phan doi mau chu o cuoi file. */
 .sidebar-employee,
 .sidebar-employee ~ .main-content,
-.sidebar-employee ~ .toast-host {
+.sidebar-employee ~ .toast-host,
+.sidebar-employee ~ dialog {
     --navy-900: #d1d5db;
     --navy-800: #e5e7eb;
     --navy-700: #e9ebee;
@@ -2472,4 +2474,74 @@ dialog.modal {
 .perm-option:has(input:checked) {
     background: rgba(var(--accent-rgb), 0.1);
     font-weight: 600;
+}
+
+/* Lich su kiem toan: bang gon, moi dong 1 hang, vua 1 man hinh */
+.history-compact th,
+.history-compact td {
+    white-space: nowrap;
+    padding: 9px 10px;
+    font-size: 13px;
+}
+
+.history-compact .history-run {
+    font-family: Consolas, "Courier New", monospace;
+    cursor: help;
+}
+
+.history-detail-button {
+    background: var(--blue-600, #2563eb);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.history-detail-button:hover {
+    filter: brightness(0.92);
+}
+
+/* Cai dat: 2 kieu kiem toan tu dong (sau thay doi AWS / dinh ky) */
+.audit-mode-title {
+    margin: 18px 0 8px;
+}
+
+.audit-mode-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.audit-mode-check input {
+    width: 18px;
+    height: 18px;
+}
+
+.audit-mode-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 10px 0;
+}
+
+.audit-mode-row[hidden] {
+    display: none;
+}
+
+.audit-mode-row select,
+.audit-mode-row input {
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+.audit-mode-hint {
+    color: #64748b;
+    font-size: 13px;
+    margin: 0 0 8px;
 }

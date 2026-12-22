@@ -328,6 +328,20 @@ function renderScheduler(data) {
     ).checked = config.enabled;
 
     document.getElementById(
+        "after-change-toggle"
+    ).checked = config.after_change !== false;
+
+    document.getElementById(
+        "scheduler-mode"
+    ).value = config.mode || "daily";
+
+    document.getElementById(
+        "scheduler-interval"
+    ).value = config.interval_minutes ?? 60;
+
+    updateSchedulerModeFields();
+
+    document.getElementById(
         "scheduler-time"
     ).value = (
         String(config.hour).padStart(2, "0")
@@ -369,6 +383,18 @@ function renderScheduler(data) {
         "scheduler-controls"
     ).disabled = !scheduler.scheduler_running;
 
+}
+
+
+/**
+ * Hien o nhap chu ky (phut) hoac gio chay tuy che do dinh ky dang chon.
+ */
+function updateSchedulerModeFields() {
+
+    const daily = document.getElementById("scheduler-mode").value === "daily";
+
+    document.getElementById("scheduler-interval-row").hidden = daily;
+    document.getElementById("scheduler-time-row").hidden = !daily;
 }
 
 
@@ -464,8 +490,33 @@ async function saveScheduler(event) {
         "scheduler-time"
     ).value;
 
+    const mode = document.getElementById(
+        "scheduler-mode"
+    ).value;
+
+    const intervalMinutes = Number(
+        document.getElementById("scheduler-interval").value
+    );
+
+    const afterChange = document.getElementById(
+        "after-change-toggle"
+    ).checked;
+
     setText("scheduler-message", "");
     setText("scheduler-error", "");
+
+    if (
+        mode === "interval"
+        && !(Number.isInteger(intervalMinutes) && intervalMinutes >= 15 && intervalMinutes <= 1440)
+    ) {
+
+        setText(
+            "scheduler-error",
+            "Chu kỳ phải là số nguyên từ 15 đến 1440 phút."
+        );
+
+        return;
+    }
 
     if (!/^\d{2}:\d{2}$/.test(time)) {
 
@@ -502,8 +553,11 @@ async function saveScheduler(event) {
 
                 body: JSON.stringify({
                     enabled: enabled,
+                    mode: mode,
+                    interval_minutes: intervalMinutes,
                     hour: hour,
-                    minute: minute
+                    minute: minute,
+                    after_change: afterChange
                 })
             }
         );
@@ -568,6 +622,13 @@ document.addEventListener("DOMContentLoaded", () => {
     ).addEventListener(
         "click",
         loadScheduler
+    );
+
+    document.getElementById(
+        "scheduler-mode"
+    ).addEventListener(
+        "change",
+        updateSchedulerModeFields
     );
 
     loadScheduler();

@@ -83,6 +83,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const updateAll = () => items.forEach(update);
 
     updateAll();
-    setInterval(updateAll, 30000);
+
+    // Tab an thi khong hoi server; quay lai tab thi cap nhat ngay.
+    setInterval(() => {
+        if (!document.hidden) {
+            updateAll();
+        }
+    }, 30000);
+
     window.addEventListener("focus", updateAll);
+
+    // Trang khac (duyet yeu cau, xac nhan canh bao) goi de cap nhat badge ngay.
+    window.SidebarBadges = { refresh: updateAll };
 });

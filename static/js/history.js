@@ -260,7 +260,7 @@ function renderHistory() {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
 
-        cell.colSpan = 13;
+        cell.colSpan = 9;
         cell.textContent = "Không có phiên kiểm toán phù hợp.";
         cell.style.textAlign = "center";
 
@@ -276,24 +276,27 @@ function renderHistory() {
 
         const status = getStatus(item);
 
-        addCell(row, item.run_id);
         addCell(row, formatDate(item.saved_at));
-        addCell(row, item.region);
+
+        // Run ID dai (ngay gio da co o cot Thoi gian) -> hien ma cuoi, day du trong tooltip.
+        const runCell = addCell(row, String(item.run_id || "--").split("_").pop());
+        runCell.title = item.run_id || "";
+        runCell.className = "history-run";
+        // Region (luon la vung cua du an) xem trong Chi tiet; van tim kiem duoc theo Region.
 
         const versions = getVersions(item);
 
-        addCell(row, versions.engine);
-        addCell(row, versions.validator);
-        addCell(row, item.total_vpcs);
-        addCell(row, item.total_security_groups);
-        addCell(row, item.total_findings);
+        addCell(row, `${versions.engine} / ${versions.validator}`);
+        addCell(row, `${item.total_vpcs ?? "--"} VPC, ${item.total_security_groups ?? "--"} SG`);
+
+        const critical = item.severity?.CRITICAL || 0;
 
         addCell(
             row,
-            item.severity?.CRITICAL,
-            item.severity?.CRITICAL > 0
-                ? "#dc2626"
-                : null
+            critical > 0
+                ? `${item.total_findings} (${critical} nghiêm trọng)`
+                : item.total_findings,
+            critical > 0 ? "#dc2626" : null
         );
 
         addCell(row, formatRate(item.ai_pass_rate));
@@ -319,17 +322,9 @@ function renderHistory() {
         const button = document.createElement("button");
 
         button.type = "button";
-        button.textContent = "Xem chi tiết";
-
-        button.style.cssText = `
-            background: #2563eb;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            padding: 8px 12px;
-            cursor: pointer;
-            white-space: nowrap;
-        `;
+        button.textContent = "Chi tiết";
+        button.className = "history-detail-button";
+        button.title = "Xem chi tiết phiên " + item.run_id;
 
         button.addEventListener("click", () => {
             showDetail(item);

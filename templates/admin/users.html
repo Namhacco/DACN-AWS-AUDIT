@@ -245,7 +245,9 @@
 
             <label>Tên đăng nhập
                 <input type="text" id="create-username" required minlength="3" maxlength="50"
-                       pattern="[A-Za-z0-9._\-]{3,50}" autocomplete="off">
+                       autocomplete="off" autocapitalize="none" spellcheck="false"
+                       placeholder="vd. nguyen.van.a"
+                       title="3-50 ký tự: chữ không dấu, số, dấu chấm, gạch dưới, gạch ngang. Tắt bộ gõ tiếng Việt khi nhập.">
             </label>
 
             <label>Họ tên

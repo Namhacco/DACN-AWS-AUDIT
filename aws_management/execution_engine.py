@@ -392,7 +392,7 @@ def approve(request_id, admin, comment, acknowledged):
     if row.Status != "PENDING_APPROVAL":
         raise ChangeError(f"Không thể phê duyệt yêu cầu ở trạng thái {row.Status}.", 409)
 
-    action = A.get_action(row.ActionType)
+    action = _stored_action(row)
     params = _stored_params(row)
 
     # Safety Check chạy lại với trạng thái AWS mới nhất và thông tin người duyệt.
@@ -477,12 +477,20 @@ def cancel(request_id, user):
 # THỰC THI
 # ==================================================
 
+def _stored_action(row):
+    """Hành động của yêu cầu đã lưu; hành động đã bị tắt/không còn -> 409 rõ ràng thay vì lỗi 500."""
+    try:
+        return A.get_action(row.ActionType)
+    except A.ActionValidationError as error:
+        raise ChangeError(str(error), 409) from error
+
+
 def _stored_params(row):
     """Tham số lưu trữ phải nguyên vẹn (hash khớp) và vẫn hợp lệ theo Action Policy."""
     if sha256(row.ActionType + "|" + row.Parameters) != row.ParametersSha256:
         raise ChangeError("Tham số yêu cầu đã bị thay đổi sau khi tạo (hash không khớp).", 409)
 
-    action = A.get_action(row.ActionType)
+    action = _stored_action(row)
     try:
         params = A.validate_params(action, json.loads(row.Parameters))
     except A.ActionValidationError as error:
@@ -522,7 +530,7 @@ def execute(request_id, user, permissions):
     if row.AccountID != config.AWS_ACCOUNT_ID or row.Region != config.AWS_REGION:
         raise ChangeError("Yêu cầu không thuộc Account/Region của dự án.", 409)
 
-    action = A.get_action(row.ActionType)
+    action = _stored_action(row)
     params = _stored_params(row)
 
     # Quyền được kiểm tra lại tại thời điểm thực thi (có thể đã bị thu hồi).

@@ -521,6 +521,50 @@ class AccessControlTests(unittest.TestCase):
             web_access.is_endpoint_allowed("not_registered", "/x", "ADMIN")
         )
 
+    # ---------- sua loi ra soat 22/12 ----------
+
+    def test_unknown_url_is_404_without_access_denied_log(self):
+
+        self.login("employee.test")
+        self.directory.activities.clear()
+
+        page = self.client.get("/khong-ton-tai")
+        api = self.client.get("/api/khong-ton-tai")
+
+        self.assertEqual((page.status_code, api.status_code), (404, 404))
+        self.assertNotIn("ACCESS_DENIED", [a[0] for a in self.directory.activities])
+
+    def test_stale_csrf_token_gets_reload_message(self):
+
+        self.login("admin.test")
+
+        response = self.client.post(
+            "/api/changes", json={},
+            headers={"Origin": ORIGIN, "X-CSRF-Token": "x" * 64}
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("F5", response.get_json()["message"])
+
+    def test_resource_view_scoped_to_other_region_is_refused(self):
+
+        from web.web_permissions import EffectivePermissions, PermissionRule
+
+        scoped = EffectivePermissions("EMPLOYEE", [
+            PermissionRule("VIEW_DASHBOARD", "ALLOW"),
+            PermissionRule("VIEW_AWS_RESOURCES", "ALLOW", region="us-east-1"),
+        ])
+
+        self.assertFalse(web_access.can_view_project_resources(scoped))
+        self.assertTrue(web_access.can_view_project_resources(fake_permissions(2, "EMPLOYEE")))
+        self.assertTrue(web_access.can_view_project_resources(fake_permissions(1, "ADMIN")))
+
+        with patch.object(web_app, "load_permissions", lambda user_id, role: scoped):
+            self.login("employee.test")
+            response = self.client.get("/api/resources")
+
+        self.assertEqual(response.status_code, 403)
+
 
 class DatabaseLoggingTests(unittest.TestCase):
     """Chay tren SQL Server that, moi thay doi deu ROLLBACK."""

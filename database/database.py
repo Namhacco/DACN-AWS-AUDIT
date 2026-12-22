@@ -21,10 +21,13 @@ CONNECTION_STRING = (
 
 def get_connection():
     """Khởi tạo và trả về kết nối pyodbc tới SQL Server (timeout 10 giây)."""
-    return pyodbc.connect(
+    connection = pyodbc.connect(
         CONNECTION_STRING,
-        timeout=10
+        timeout=10  # thoi gian cho dang nhap
     )
+    # Thoi gian cho moi cau lenh (khoa bang...): bao loi sau 30 giay thay vi treo mai.
+    connection.timeout = 30
+    return connection
 
 
 if __name__ == "__main__":

@@ -244,7 +244,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function toast(message) {
-        if (window.Admin && window.Admin.toast) window.Admin.toast(message, "success");
+        // `const Admin` (admin_common.js) khong gan vao window -> kiem tra bang typeof.
+        if (typeof Admin !== "undefined" && Admin.toast) Admin.toast(message, "success");
     }
 
     saveButton.addEventListener("click", async () => {

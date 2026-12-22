@@ -16,10 +16,20 @@ CONFIG_FILE = CONFIG_DIR / "scheduler_config.json"
 # Khóa tái nhập đảm bảo an toàn luồng khi đọc/ghi tệp cấu hình
 LOCK = threading.RLock()
 
+# Hai che do kiem toan tu dong, tach rieng:
+# 1. after_change: chay kiem toan sau moi lan thuc thi thay doi len AWS.
+# 2. enabled + mode: kiem toan dinh ky, "interval" (moi N phut) hoac "daily" (hang ngay luc hour:minute).
+SCHEDULE_MODES = ("interval", "daily")
+MIN_INTERVAL_MINUTES = 15
+MAX_INTERVAL_MINUTES = 1440
+
 DEFAULT_CONFIG = {
     "enabled": False,
+    "mode": "interval",
+    "interval_minutes": 60,
     "hour": 8,
     "minute": 0,
+    "after_change": True,
     "timezone": "Asia/Ho_Chi_Minh"
 }
 
@@ -51,6 +61,13 @@ def validate_config(config):
 
     timezone = config.get("timezone")
 
+    # Tep cau hinh cu chi co enabled/hour/minute -> giu nguyen hanh vi cu (hang ngay).
+    mode = config.get("mode", "daily")
+
+    interval_minutes = config.get("interval_minutes", DEFAULT_CONFIG["interval_minutes"])
+
+    after_change = config.get("after_change", True)
+
     # Dùng `type(...) is not bool/int` để tránh nhầm lẫn bool (là lớp con của int) với số nguyên
     if type(enabled) is not bool:
 
@@ -76,10 +93,34 @@ def validate_config(config):
             "Mui gio khong duoc ho tro."
         )
 
+    if mode not in SCHEDULE_MODES:
+
+        raise ValueError(
+            "Che do kiem toan dinh ky khong hop le."
+        )
+
+    if (
+        type(interval_minutes) is not int
+        or not MIN_INTERVAL_MINUTES <= interval_minutes <= MAX_INTERVAL_MINUTES
+    ):
+
+        raise ValueError(
+            f"Chu ky phai tu {MIN_INTERVAL_MINUTES} den {MAX_INTERVAL_MINUTES} phut."
+        )
+
+    if type(after_change) is not bool:
+
+        raise ValueError(
+            "Trang thai kiem toan sau thay doi khong hop le."
+        )
+
     return {
         "enabled": enabled,
+        "mode": mode,
+        "interval_minutes": interval_minutes,
         "hour": hour,
         "minute": minute,
+        "after_change": after_change,
         "timezone": timezone
     }
 

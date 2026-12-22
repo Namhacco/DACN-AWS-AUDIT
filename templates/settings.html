@@ -211,32 +211,60 @@
                                      padding:0;
                                      margin:0;">
 
-                        <label style="display:flex;
-                                      align-items:center;
-                                      gap:10px;
-                                      margin-bottom:20px;">
+                        <h4 class="audit-mode-title">1. Kiểm toán sau khi thay đổi AWS</h4>
 
-                            <input type="checkbox"
-                                   id="scheduler-toggle"
-                                   style="width:18px;
-                                          height:18px;">
-
-                            Bật kiểm toán AWS tự động
-
+                        <label class="audit-mode-check">
+                            <input type="checkbox" id="after-change-toggle">
+                            Tự chạy kiểm toán sau mỗi lần thực thi thay đổi lên AWS
                         </label>
 
-                        <label for="scheduler-time">
-                            Thời gian kiểm toán hằng ngày:
+                        <p class="audit-mode-hint">
+                            Chỉ chạy khi một yêu cầu thay đổi đã thực thi trên AWS
+                            (thành công hoặc cần xác minh lại). Không có thay đổi thì không chạy.
+                        </p>
+
+                        <h4 class="audit-mode-title">2. Kiểm toán định kỳ</h4>
+
+                        <label class="audit-mode-check">
+                            <input type="checkbox" id="scheduler-toggle">
+                            Bật kiểm toán định kỳ
                         </label>
 
-                        <input type="time"
-                               id="scheduler-time"
-                               value="09:30"
-                               required
-                               style="padding:10px;
-                                      margin-left:10px;
-                                      border:1px solid #cbd5e1;
-                                      border-radius:6px;">
+                        <div class="audit-mode-row">
+
+                            <label for="scheduler-mode">Chạy theo:</label>
+
+                            <select id="scheduler-mode">
+                                <option value="interval">Mỗi N phút</option>
+                                <option value="daily">Hằng ngày vào giờ cố định</option>
+                            </select>
+
+                        </div>
+
+                        <div class="audit-mode-row" id="scheduler-interval-row">
+
+                            <label for="scheduler-interval">Chu kỳ (phút):</label>
+
+                            <input type="number"
+                                   id="scheduler-interval"
+                                   min="15"
+                                   max="1440"
+                                   step="5"
+                                   value="60">
+
+                            <span class="audit-mode-hint">Từ 15 đến 1440 phút (1 ngày).</span>
+
+                        </div>
+
+                        <div class="audit-mode-row" id="scheduler-time-row">
+
+                            <label for="scheduler-time">Giờ chạy hằng ngày:</label>
+
+                            <input type="time"
+                                   id="scheduler-time"
+                                   value="09:30">
+
+                        </div>
 
                         <div style="display:flex;
                                     gap:12px;
@@ -252,7 +280,7 @@
                                            border-radius:6px;
                                            cursor:pointer;">
 
-                                Lưu lịch kiểm toán
+                                Lưu cài đặt kiểm toán
 
                             </button>
 

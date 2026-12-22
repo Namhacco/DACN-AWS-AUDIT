@@ -25,6 +25,7 @@ from web.web_auth import (
 
 from web.web_access import (
     SAFE_METHODS,
+    can_view_project_resources,
     PUBLIC_ENDPOINTS,
     ENDPOINT_POLICY,
     PASSWORD_CHANGE_ENDPOINTS,
@@ -385,6 +386,14 @@ def deny_access(reason):
 
     if is_api_request():
 
+        # Loi phien/nguon khong phai do thieu quyen: bao ro de nguoi dung tai lai trang.
+        if reason in ("CSRF_INVALID", "ORIGIN_MISMATCH"):
+            return json_error(
+                "Phiên làm việc đã thay đổi (có thể bạn vừa đăng nhập ở tab khác). "
+                "Hãy tải lại trang (F5) rồi thử lại.",
+                403
+            )
+
         return json_error(
             "Bạn không có quyền thực hiện chức năng này.",
             403
@@ -480,6 +489,14 @@ def require_authentication():
             )
 
         return redirect(url_for(profile_endpoint(user["role"])))
+
+    # Duong dan khong ton tai: 404, khong ghi nhat ky ACCESS_DENIED.
+    if request.endpoint is None:
+
+        if is_api_request():
+            return json_error("Không tìm thấy chức năng yêu cầu.", 404)
+
+        return "Không tìm thấy trang.", 404
 
     if is_endpoint_allowed(
         request.endpoint,
@@ -625,19 +642,38 @@ def get_active_run_id():
     return DEFAULT_RUN_ID
 
 
+import threading as _threading
+from uuid import uuid4 as _uuid4
+
+# Worker kiem toan va cac request /api/audit/status co the cung kich hoat Snapshot moi:
+# khoa + ten tep tam rieng de khong ghi de / bao loi PermissionError tren Windows.
+ACTIVE_RUN_LOCK = _threading.Lock()
+
+
 # Kiem chung va luu phien kiem toan hien tai.
 def save_active_run_id(run_id):
 
     verify_snapshot(HISTORY_DIR / run_id, "LIVE")
 
-    temp_file = ACTIVE_RUN_FILE.with_suffix(".tmp")
+    with ACTIVE_RUN_LOCK:
 
-    temp_file.write_text(
-        json.dumps({"run_id": run_id}, indent=4),
-        encoding="utf-8"
-    )
+        temp_file = ACTIVE_RUN_FILE.with_name(
+            f"web_active_run_{_uuid4().hex}.tmp"
+        )
 
-    temp_file.replace(ACTIVE_RUN_FILE)
+        try:
+
+            temp_file.write_text(
+                json.dumps({"run_id": run_id}, indent=4),
+                encoding="utf-8"
+            )
+
+            temp_file.replace(ACTIVE_RUN_FILE)
+
+        finally:
+
+            if temp_file.exists():
+                temp_file.unlink()
 
 
 # Kiem toan nen (vd. tu dong sau thay doi AWS) xong -> kich hoat Snapshot moi
@@ -932,6 +968,12 @@ def audit_status_api():
 # Kiem chung va tra ve tai nguyen AWS.
 @app.route("/api/resources")
 def resources_api():
+
+    if not can_view_project_resources(g.permissions):
+        return json_error(
+            "Quyền xem tài nguyên của bạn không bao gồm Account/Region của dự án.",
+            403
+        )
 
     try:
 
@@ -2053,8 +2095,11 @@ def scheduler_update_api():
 
         new_config = validate_config({
             "enabled": payload.get("enabled"),
+            "mode": payload.get("mode", "daily"),
+            "interval_minutes": payload.get("interval_minutes", 60),
             "hour": payload.get("hour"),
             "minute": payload.get("minute"),
+            "after_change": payload.get("after_change", True),
             "timezone": "Asia/Ho_Chi_Minh"
         })
 
@@ -2082,7 +2127,9 @@ def scheduler_update_api():
                 configure_schedule(
                     enabled=new_config["enabled"],
                     hour=new_config["hour"],
-                    minute=new_config["minute"]
+                    minute=new_config["minute"],
+                    mode=new_config["mode"],
+                    interval_minutes=new_config["interval_minutes"]
                 )
 
                 saved_config = save_scheduler_config(
@@ -2094,14 +2141,16 @@ def scheduler_update_api():
                 configure_schedule(
                     enabled=old_config["enabled"],
                     hour=old_config["hour"],
-                    minute=old_config["minute"]
+                    minute=old_config["minute"],
+                    mode=old_config["mode"],
+                    interval_minutes=old_config["interval_minutes"]
                 )
 
                 raise
 
             return jsonify({
                 "status": "SUCCESS",
-                "message": "Đã lưu lịch kiểm toán tự động.",
+                "message": "Đã lưu cài đặt kiểm toán tự động.",
                 "data": {
                     "config": saved_config,
                     "scheduler": get_scheduler_status()

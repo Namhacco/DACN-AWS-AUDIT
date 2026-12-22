@@ -482,6 +482,8 @@ async function acknowledgeAlert() {
 
         const refreshed = await loadAlerts();
 
+        window.SidebarBadges?.refresh();
+
         if (!refreshed) {
             return;
         }
