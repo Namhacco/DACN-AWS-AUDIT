@@ -1037,6 +1037,30 @@ CATALOG = {action.code: action for action in (
 )}
 
 
+# Loai thao tac dung cho pham vi quyen "Action Type" (form cap quyen chon theo loai nay).
+ACTION_VERBS = ("CREATE", "MODIFY", "DELETE", "ASSOCIATE", "DISASSOCIATE")
+
+
+def action_verb(action):
+    """Loai thao tac cua hanh dong: tao, sua, xoa, gan, go."""
+    code = action.code
+
+    if code.endswith("_CREATE") or code == "EIP_ALLOCATE":
+        return "CREATE"
+    if code.endswith("_DELETE") or code.endswith("_RELEASE"):
+        return "DELETE"
+    if "DISASSOCIATE" in code or code.endswith("_DETACH"):
+        return "DISASSOCIATE"
+    if "ASSOCIATE" in code or code.endswith("_ATTACH"):
+        return "ASSOCIATE"
+    return "MODIFY"
+
+
+def resource_types():
+    """Cac gia tri Resource Type hop le (dung trong pham vi quyen)."""
+    return sorted({action.resource_type for action in CATALOG.values()})
+
+
 def is_enabled(action):
     return action.code in config.ENABLED_ACTIONS
 

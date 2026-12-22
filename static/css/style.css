@@ -851,7 +851,7 @@
 
 .status-badge.badge-warning { background: #fef3c7; color: #92400e; }
 .status-badge.badge-admin { background: #cffafe; color: #155e75; }
-.status-badge.badge-employee { background: #fef3c7; color: #92400e; }
+.status-badge.badge-employee { background: #f3f4f6; color: #374151; }
 
 .risk-text { color: #b91c1c; font-weight: bold; }
 
@@ -1113,27 +1113,27 @@ tr.row-selected td {
     --tint: #f1fbfd;
 }
 
-/* Nhan vien: vang nhat (nen sang, chu nau dam). Phan doi mau chu o cuoi file. */
+/* Nhan vien: xam (nen sang, chu xam dam). Phan doi mau chu o cuoi file. */
 .sidebar-employee,
 .sidebar-employee ~ .main-content,
 .sidebar-employee ~ .toast-host {
-    --navy-900: #fde68a;
-    --navy-800: #fef3c7;
-    --navy-700: #fdf0b8;
-    --blue-600: #b45309;
-    --blue-500: #d97706;
-    --blue-400: #92400e;
-    --cyan-400: #fbbf24;
-    --accent-700: #92400e;
-    --accent-rgb: 180, 83, 9;
-    --accent2-rgb: 217, 119, 6;
-    --glow-rgb: 253, 224, 71;
-    --topbar-bg: rgba(254, 243, 199, 0.88);
-    --menu-muted: #5b4410;
-    --menu-group: #a07a1f;
-    --subtle-on-band: #6b5216;
-    --tint: #fffbeb;
-    --ink-on-light: #3b2a05;
+    --navy-900: #d1d5db;
+    --navy-800: #e5e7eb;
+    --navy-700: #e9ebee;
+    --blue-600: #4b5563;
+    --blue-500: #6b7280;
+    --blue-400: #374151;
+    --cyan-400: #9ca3af;
+    --accent-700: #374151;
+    --accent-rgb: 75, 85, 99;
+    --accent2-rgb: 107, 114, 128;
+    --glow-rgb: 209, 213, 219;
+    --topbar-bg: rgba(243, 244, 246, 0.9);
+    --menu-muted: #374151;
+    --menu-group: #6b7280;
+    --subtle-on-band: #4b5563;
+    --tint: #f9fafb;
+    --ink-on-light: #111827;
 }
 
 body {
@@ -2297,19 +2297,19 @@ dialog.modal {
 }
 
 /* ==========================================================================
-   NHAN VIEN - GIAO DIEN VANG NHAT
+   NHAN VIEN - GIAO DIEN XAM
    Nen menu va dai dau trang sang mau, nen doi chu trang -> nau dam de doc duoc.
    ========================================================================== */
 
 .sidebar.sidebar-employee {
-    background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
-    border-right: 1px solid #f3df9c;
-    box-shadow: 4px 0 24px rgba(146, 64, 14, 0.08);
-    scrollbar-color: rgba(146, 64, 14, 0.25) transparent;
+    background: linear-gradient(180deg, #f9fafb 0%, #f3f4f6 100%);
+    border-right: 1px solid #d1d5db;
+    box-shadow: 4px 0 24px rgba(55, 65, 81, 0.08);
+    scrollbar-color: rgba(55, 65, 81, 0.25) transparent;
 }
 
 .sidebar-employee .brand {
-    border-bottom-color: rgba(146, 64, 14, 0.12);
+    border-bottom-color: rgba(55, 65, 81, 0.12);
 }
 
 .sidebar-employee .brand h2,
@@ -2319,40 +2319,40 @@ dialog.modal {
 }
 
 .sidebar-employee .brand p {
-    color: #92400e;
-    background: rgba(217, 119, 6, 0.14);
+    color: #374151;
+    background: rgba(107, 114, 128, 0.14);
 }
 
 .sidebar-employee .menu a:hover {
-    background: rgba(180, 83, 9, 0.08);
+    background: rgba(75, 85, 99, 0.08);
     color: var(--ink-on-light);
 }
 
 .sidebar.sidebar-employee .menu a.active {
     color: #fff;
-    background: linear-gradient(135deg, #b45309, #d97706);
-    box-shadow: 0 8px 20px rgba(180, 83, 9, 0.28);
+    background: linear-gradient(135deg, #4b5563, #6b7280);
+    box-shadow: 0 8px 20px rgba(75, 85, 99, 0.28);
 }
 
 .sidebar-employee .scope-plate {
-    color: #7c5a12;
-    border-color: rgba(217, 119, 6, 0.3);
-    background: linear-gradient(135deg, rgba(253, 230, 138, 0.55), rgba(255, 251, 235, 0.6));
+    color: #4b5563;
+    border-color: rgba(107, 114, 128, 0.3);
+    background: linear-gradient(135deg, rgba(229, 231, 235, 0.7), rgba(249, 250, 251, 0.6));
 }
 
 .sidebar-employee .sidebar-footer {
-    border-top-color: rgba(146, 64, 14, 0.12);
+    border-top-color: rgba(55, 65, 81, 0.12);
 }
 
 .sidebar-employee .account-info span,
 .sidebar-employee .sidebar-version {
-    color: #8a6a24;
+    color: #6b7280;
 }
 
 .sidebar-employee .logout-button {
     background: rgba(255, 255, 255, 0.6);
-    border-color: rgba(146, 64, 14, 0.2);
-    color: #5b4410;
+    border-color: rgba(55, 65, 81, 0.2);
+    color: #374151;
 }
 
 .sidebar-employee .logout-button:hover {
@@ -2363,13 +2363,13 @@ dialog.modal {
 
 .sidebar-employee ~ .main-content {
     background:
-        radial-gradient(60% 140px at 85% 0%, rgba(253, 224, 71, 0.45), transparent 70%),
-        linear-gradient(120deg, #fffbeb 0%, #fef3c7 50%, #fde68a 100%) top / 100% var(--band) no-repeat,
+        radial-gradient(60% 140px at 85% 0%, rgba(209, 213, 219, 0.5), transparent 70%),
+        linear-gradient(120deg, #f9fafb 0%, #f3f4f6 50%, #e5e7eb 100%) top / 100% var(--band) no-repeat,
         var(--bg);
 }
 
 .sidebar-employee ~ .main-content .topbar {
-    border-bottom-color: rgba(146, 64, 14, 0.12);
+    border-bottom-color: rgba(55, 65, 81, 0.12);
 }
 
 .sidebar-employee ~ .main-content .topbar h2,
@@ -2381,7 +2381,7 @@ dialog.modal {
 .sidebar-employee ~ .main-content .status,
 .sidebar-employee ~ .main-content .topbar-user {
     background: rgba(255, 255, 255, 0.65);
-    border-color: rgba(146, 64, 14, 0.18);
+    border-color: rgba(55, 65, 81, 0.18);
     color: var(--ink-on-light);
 }
 

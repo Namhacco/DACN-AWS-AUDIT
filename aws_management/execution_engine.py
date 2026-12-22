@@ -257,9 +257,12 @@ def authorize(permissions, action, params, account_id=config.AWS_ACCOUNT_ID, reg
         region=region,
         resource_type=action.resource_type,
         resource_id=A.resource_id(action, params),
-        action_type=action.code
+        # Quyen co the gioi han theo ma hanh dong (SG_DELETE) hoac loai thao tac (DELETE).
+        action_type=(action.code, A.action_verb(action))
     )
-    if not permissions.allows(action.permission, **scope):
+    # strict: quyen gioi han pham vi chi khop khi yeu cau co dung gia tri do
+    # (vd. quyen chi cho vpc-A khong duoc dung de tao VPC moi).
+    if not permissions.allows(action.permission, strict=True, **scope):
         raise ChangeError(
             f"Không có quyền {action.permission} cho phạm vi yêu cầu.", 403
         )
@@ -284,9 +287,7 @@ def create_request(user, permissions, action_code, raw_params, justification,
     if source == "AI":
         if not finding_id:
             raise ChangeError("Yêu cầu từ AI phải gắn với một finding.")
-        if not permissions.allows("EXECUTE_AI_REMEDIATION", account_id=scope["account_id"],
-                                  region=scope["region"], resource_type=scope["resource_type"],
-                                  resource_id=scope["resource_id"], action_type=action.code):
+        if not permissions.allows("EXECUTE_AI_REMEDIATION", strict=True, **scope):
             raise ChangeError("Không có quyền EXECUTE_AI_REMEDIATION.", 403)
 
     report = safety.run_safety_check(
