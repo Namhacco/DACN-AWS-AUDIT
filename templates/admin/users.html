@@ -142,9 +142,16 @@
 
                     <form id="grant-form" class="admin-form grant-grid">
 
-                        <label>Quyền
-                            <select id="grant-code" required></select>
-                        </label>
+                        <fieldset class="perm-picker">
+                            <legend>Quyền
+                                <span id="grant-count" class="perm-count">Chưa chọn quyền nào</span>
+                            </legend>
+                            <div class="perm-picker-actions">
+                                <button type="button" class="btn-secondary btn-sm" id="grant-select-all">Chọn tất cả</button>
+                                <button type="button" class="btn-secondary btn-sm" id="grant-select-none">Bỏ chọn</button>
+                            </div>
+                            <div id="grant-codes" class="perm-groups"></div>
+                        </fieldset>
 
                         <label>Hiệu lực
                             <select id="grant-effect">

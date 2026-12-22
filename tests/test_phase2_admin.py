@@ -502,6 +502,54 @@ class AdminApiDatabaseTests(unittest.TestCase):
 
         self.assertEqual(self.last_activity("PERMISSION_REVOKED")["grant_id"], grant_id)
 
+    def test_grant_multiple_permissions_at_once(self):
+
+        user_id = self.create_employee()["user_id"]
+
+        url = f"/api/admin/users/{user_id}/permissions"
+
+        codes = ["MANAGE_VPC", "MANAGE_SUBNETS", "MANAGE_SECURITY_GROUPS"]
+
+        response = self.call("post", url, {"permission_codes": codes})
+
+        self.assertEqual(response.status_code, 201, response.get_json())
+
+        data = response.get_json()["data"]
+
+        self.assertEqual([g["permission_code"] for g in data["granted"]], codes)
+        self.assertEqual(data["skipped"], [])
+
+        perms = web_permissions.load_permissions(user_id, "EMPLOYEE", self.real.cursor())
+
+        for code in codes:
+            self.assertTrue(perms.allows(code), code)
+
+        # Mot quyen da co + mot quyen moi: cap quyen moi, bo qua quyen da co.
+        response = self.call("post", url, {"permission_codes": ["MANAGE_VPC", "MANAGE_GATEWAYS"]})
+
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json()["data"]["skipped"], ["MANAGE_VPC"])
+
+        # Tat ca da co: 409.
+        self.assertEqual(self.call("post", url, {"permission_codes": codes}).status_code, 409)
+
+        # Danh sach sai: rong, trung, qua dai, ma la, pham vi khong ho tro (ca lo bi huy).
+        for body, status in (
+            ({"permission_codes": []}, 400),
+            ({"permission_codes": ["MANAGE_VPC", "MANAGE_VPC"]}, 400),
+            ({"permission_codes": ["MANAGE_VPC"] * 31}, 400),
+            ({"permission_codes": "MANAGE_VPC"}, 400),
+            ({"permission_codes": ["MANAGE_ELASTIC_IP", "NOT_A_PERMISSION"]}, 404),
+            ({"permission_codes": ["MANAGE_ELASTIC_IP", "VIEW_FINDINGS"],
+              "region": "ap-southeast-2"}, 400),
+        ):
+            self.assertEqual(self.call("post", url, body).status_code, status, body)
+
+        # Lo bi tu choi khong de lai quyen nao (transaction bi huy).
+        perms = web_permissions.load_permissions(user_id, "EMPLOYEE", self.real.cursor())
+
+        self.assertFalse(perms.allows("MANAGE_ELASTIC_IP"))
+
     def test_deny_rule_overrides_role_default(self):
 
         user_id = self.create_employee()["user_id"]

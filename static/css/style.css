@@ -1077,8 +1077,8 @@ a.detail-button { text-decoration: none; display: inline-block; }
 .section-header h3 { margin-top: 0; padding-bottom: 0; }
 
 .status-badge.badge-warning { background: #fef3c7; color: #92400e; }
-.status-badge.badge-admin { background: #dbeafe; color: #1e3a8a; }
-.status-badge.badge-employee { background: #ccfbf1; color: #134e4a; }
+.status-badge.badge-admin { background: #cffafe; color: #155e75; }
+.status-badge.badge-employee { background: #fef3c7; color: #92400e; }
 
 .risk-text { color: #b91c1c; font-weight: bold; }
 
@@ -1361,32 +1361,10 @@ tr.row-selected td {
     --tint: #f4f8ff;
 }
 
-/* Admin: do do (burgundy) */
+/* Admin: xanh lo (cyan/teal) */
 .sidebar-admin,
 .sidebar-admin ~ .main-content,
 .sidebar-admin ~ .toast-host {
-    --navy-900: #2e0610;
-    --navy-800: #4a0b19;
-    --navy-700: #6b1225;
-    --blue-600: #9f1d35;
-    --blue-500: #c0354f;
-    --blue-400: #e8798c;
-    --cyan-400: #f0a35e;
-    --accent-700: #7a1428;
-    --accent-rgb: 159, 29, 53;
-    --accent2-rgb: 192, 53, 79;
-    --glow-rgb: 240, 163, 94;
-    --topbar-bg: rgba(74, 11, 25, 0.78);
-    --menu-muted: #e6c3ca;
-    --menu-group: #b9838e;
-    --subtle-on-band: #f1d3d9;
-    --tint: #fdf4f6;
-}
-
-/* Nhan vien: xanh lo (cyan/teal) */
-.sidebar-employee,
-.sidebar-employee ~ .main-content,
-.sidebar-employee ~ .toast-host {
     --navy-900: #052c38;
     --navy-800: #0a4152;
     --navy-700: #0e5f74;
@@ -1403,6 +1381,29 @@ tr.row-selected td {
     --menu-group: #7fb3c2;
     --subtle-on-band: #cdeff6;
     --tint: #f1fbfd;
+}
+
+/* Nhan vien: vang nhat (nen sang, chu nau dam). Phan doi mau chu o cuoi file. */
+.sidebar-employee,
+.sidebar-employee ~ .main-content,
+.sidebar-employee ~ .toast-host {
+    --navy-900: #fde68a;
+    --navy-800: #fef3c7;
+    --navy-700: #fdf0b8;
+    --blue-600: #b45309;
+    --blue-500: #d97706;
+    --blue-400: #92400e;
+    --cyan-400: #fbbf24;
+    --accent-700: #92400e;
+    --accent-rgb: 180, 83, 9;
+    --accent2-rgb: 217, 119, 6;
+    --glow-rgb: 253, 224, 71;
+    --topbar-bg: rgba(254, 243, 199, 0.88);
+    --menu-muted: #5b4410;
+    --menu-group: #a07a1f;
+    --subtle-on-band: #6b5216;
+    --tint: #fffbeb;
+    --ink-on-light: #3b2a05;
 }
 
 body {
@@ -1936,6 +1937,7 @@ a.detail-button,
 
 .btn-secondary:hover:not(:disabled),
 a.detail-button:hover,
+button.detail-button:hover:not(:disabled),
 .detail-button:hover {
     background: var(--tint);
     border-color: rgba(var(--accent2-rgb), 0.45);
@@ -2566,4 +2568,182 @@ a.topbar-user:hover {
 /* Reset "* { margin: 0 }" lam hop thoai dinh goc trai: can giua lai. */
 dialog.modal {
     margin: auto;
+}
+
+/* ==========================================================================
+   NHAN VIEN - GIAO DIEN VANG NHAT
+   Nen menu va dai dau trang sang mau, nen doi chu trang -> nau dam de doc duoc.
+   ========================================================================== */
+
+.sidebar.sidebar-employee {
+    background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+    border-right: 1px solid #f3df9c;
+    box-shadow: 4px 0 24px rgba(146, 64, 14, 0.08);
+    scrollbar-color: rgba(146, 64, 14, 0.25) transparent;
+}
+
+.sidebar-employee .brand {
+    border-bottom-color: rgba(146, 64, 14, 0.12);
+}
+
+.sidebar-employee .brand h2,
+.sidebar-employee .account-info strong,
+.sidebar-employee .scope-plate strong {
+    color: var(--ink-on-light);
+}
+
+.sidebar-employee .brand p {
+    color: #92400e;
+    background: rgba(217, 119, 6, 0.14);
+}
+
+.sidebar-employee .menu a:hover {
+    background: rgba(180, 83, 9, 0.08);
+    color: var(--ink-on-light);
+}
+
+.sidebar.sidebar-employee .menu a.active {
+    color: #fff;
+    background: linear-gradient(135deg, #b45309, #d97706);
+    box-shadow: 0 8px 20px rgba(180, 83, 9, 0.28);
+}
+
+.sidebar-employee .scope-plate {
+    color: #7c5a12;
+    border-color: rgba(217, 119, 6, 0.3);
+    background: linear-gradient(135deg, rgba(253, 230, 138, 0.55), rgba(255, 251, 235, 0.6));
+}
+
+.sidebar-employee .sidebar-footer {
+    border-top-color: rgba(146, 64, 14, 0.12);
+}
+
+.sidebar-employee .account-info span,
+.sidebar-employee .sidebar-version {
+    color: #8a6a24;
+}
+
+.sidebar-employee .logout-button {
+    background: rgba(255, 255, 255, 0.6);
+    border-color: rgba(146, 64, 14, 0.2);
+    color: #5b4410;
+}
+
+.sidebar-employee .logout-button:hover {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #991b1b;
+}
+
+.sidebar-employee ~ .main-content {
+    background:
+        radial-gradient(60% 140px at 85% 0%, rgba(253, 224, 71, 0.45), transparent 70%),
+        linear-gradient(120deg, #fffbeb 0%, #fef3c7 50%, #fde68a 100%) top / 100% var(--band) no-repeat,
+        var(--bg);
+}
+
+.sidebar-employee ~ .main-content .topbar {
+    border-bottom-color: rgba(146, 64, 14, 0.12);
+}
+
+.sidebar-employee ~ .main-content .topbar h2,
+.sidebar-employee ~ .main-content .welcome,
+.sidebar-employee ~ .main-content .welcome h1 {
+    color: var(--ink-on-light);
+}
+
+.sidebar-employee ~ .main-content .status,
+.sidebar-employee ~ .main-content .topbar-user {
+    background: rgba(255, 255, 255, 0.65);
+    border-color: rgba(146, 64, 14, 0.18);
+    color: var(--ink-on-light);
+}
+
+.sidebar-employee ~ .main-content a.topbar-user:hover {
+    background: #fff;
+}
+
+/* ---------------- Chon nhieu quyen cung luc ---------------- */
+
+.perm-picker {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 12px 14px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--tint);
+}
+
+.perm-picker legend {
+    padding: 0 6px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.perm-count {
+    margin-left: 8px;
+    font-weight: 500;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.perm-picker-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.btn-sm {
+    min-height: 30px;
+    padding: 4px 12px;
+    font-size: 12.5px;
+}
+
+.perm-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px 18px;
+}
+
+.perm-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.perm-group > strong {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 2px;
+}
+
+.admin-form .perm-option {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    color: var(--text);
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.perm-option:hover {
+    background: rgba(var(--accent-rgb), 0.07);
+}
+
+.admin-form .perm-option input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--blue-600);
+}
+
+.perm-option:has(input:checked) {
+    background: rgba(var(--accent-rgb), 0.1);
+    font-weight: 600;
 }

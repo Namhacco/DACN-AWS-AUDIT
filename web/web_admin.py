@@ -733,23 +733,49 @@ def permission_catalog_api():
     })
 
 
+MAX_CODES_PER_GRANT = 30
+
+
+def requested_permission_codes(payload):
+    """Nhan 1 quyen (permission_code) hoac nhieu quyen (permission_codes)."""
+
+    codes = payload.get("permission_codes")
+
+    if codes is None:
+        codes = [payload.get("permission_code")]
+
+    if (
+        not isinstance(codes, list)
+        or not 1 <= len(codes) <= MAX_CODES_PER_GRANT
+        or not all(isinstance(c, str) and re.fullmatch(r"[A-Z_]{3,50}", c) for c in codes)
+    ):
+        raise AdminError("Mã quyền không hợp lệ.")
+
+    if len(set(codes)) != len(codes):
+        raise AdminError("Danh sách quyền bị trùng.")
+
+    return codes
+
+
 @admin_bp.route("/api/admin/users/<int:user_id>/permissions", methods=["POST"])
 @admin_only
 @handle_errors
 def grant_permission_api(user_id):
+    """Cap/chan mot hoac nhieu quyen cung pham vi, trong MOT transaction.
+
+    Quyen da co dung pham vi duoc bo qua; neu tat ca deu da co thi bao 409.
+    """
 
     payload = json_payload()
 
-    code = payload.get("permission_code")
+    codes = requested_permission_codes(payload)
     effect = payload.get("effect", "ALLOW")
-
-    if not isinstance(code, str) or not re.fullmatch(r"[A-Z_]{3,50}", code):
-        raise AdminError("Mã quyền không hợp lệ.")
 
     if effect not in ("ALLOW", "DENY"):
         raise AdminError("Hiệu lực quyền phải là ALLOW hoặc DENY.")
 
     actor = current_user()
+    granted, skipped = [], []
 
     with transaction() as cursor:
 
@@ -760,21 +786,26 @@ def grant_permission_api(user_id):
                 "Chỉ cấp quyền riêng cho EMPLOYEE (ADMIN đã có toàn quyền).", 409
             )
 
-        cursor.execute(
-            "SELECT DisplayName, SupportsScope FROM dbo.Permissions "
-            "WHERE PermissionCode = ?",
-            (code,)
-        )
+        # Buoc 1: kiem tra TAT CA quyen truoc khi ghi, de lo sai khong ghi gi.
+        for code in codes:
 
-        permission = cursor.fetchone()
+            cursor.execute(
+                "SELECT DisplayName, SupportsScope FROM dbo.Permissions "
+                "WHERE PermissionCode = ?",
+                (code,)
+            )
 
-        if permission is None:
-            raise AdminError("Quyền không tồn tại.", 404)
+            permission = cursor.fetchone()
 
-        try:
-            scope = normalize_scope(payload, bool(permission.SupportsScope))
-        except ValueError as error:
-            raise AdminError(str(error))
+            if permission is None:
+                raise AdminError(f"Quyền không tồn tại: {code}.", 404)
+
+            try:
+                scope = normalize_scope(payload, bool(permission.SupportsScope))
+            except ValueError as error:
+                raise AdminError(
+                    f"{permission.DisplayName}: {error}" if len(codes) > 1 else str(error)
+                )
 
         if scope["account_id"]:
 
@@ -786,52 +817,69 @@ def grant_permission_api(user_id):
             if cursor.fetchone() is None:
                 raise AdminError("AWS Account chưa được đăng ký hoặc đã tắt.")
 
-        cursor.execute(
-            """
-            SELECT 1 FROM dbo.UserPermissions WITH (UPDLOCK, HOLDLOCK)
-            WHERE UserID = ? AND PermissionCode = ? AND Effect = ? AND IsActive = 1
-              AND ISNULL(AccountID, '') = ISNULL(?, '')
-              AND ISNULL(Region, '') = ISNULL(?, '')
-              AND ISNULL(ResourceType, '') = ISNULL(?, '')
-              AND ISNULL(ResourceID, '') = ISNULL(?, '')
-              AND ISNULL(ActionType, '') = ISNULL(?, '')
-            """,
-            (user_id, code, effect, scope["account_id"], scope["region"],
-             scope["resource_type"], scope["resource_id"], scope["action_type"])
-        )
+        # Buoc 2: ghi tung quyen (cung pham vi), bo qua quyen da co.
+        for code in codes:
 
-        if cursor.fetchone():
-            raise AdminError("Quyền với phạm vi này đã được cấp.", 409)
+            cursor.execute(
+                """
+                SELECT 1 FROM dbo.UserPermissions WITH (UPDLOCK, HOLDLOCK)
+                WHERE UserID = ? AND PermissionCode = ? AND Effect = ? AND IsActive = 1
+                  AND ISNULL(AccountID, '') = ISNULL(?, '')
+                  AND ISNULL(Region, '') = ISNULL(?, '')
+                  AND ISNULL(ResourceType, '') = ISNULL(?, '')
+                  AND ISNULL(ResourceID, '') = ISNULL(?, '')
+                  AND ISNULL(ActionType, '') = ISNULL(?, '')
+                """,
+                (user_id, code, effect, scope["account_id"], scope["region"],
+                 scope["resource_type"], scope["resource_id"], scope["action_type"])
+            )
 
-        cursor.execute(
-            """
-            INSERT INTO dbo.UserPermissions
-                (UserID, PermissionCode, Effect, AccountID, Region,
-                 ResourceType, ResourceID, ActionType, GrantedBy)
-            OUTPUT INSERTED.UserPermissionID
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (user_id, code, effect, scope["account_id"], scope["region"],
-             scope["resource_type"], scope["resource_id"],
-             scope["action_type"], actor["user_id"])
-        )
+            if cursor.fetchone():
+                skipped.append(code)
+                continue
 
-        grant_id = cursor.fetchone()[0]
+            cursor.execute(
+                """
+                INSERT INTO dbo.UserPermissions
+                    (UserID, PermissionCode, Effect, AccountID, Region,
+                     ResourceType, ResourceID, ActionType, GrantedBy)
+                OUTPUT INSERTED.UserPermissionID
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (user_id, code, effect, scope["account_id"], scope["region"],
+                 scope["resource_type"], scope["resource_id"],
+                 scope["action_type"], actor["user_id"])
+            )
 
-        log_activity_in_transaction(
-            cursor,
-            "PERMISSION_GRANTED" if effect == "ALLOW" else "PERMISSION_DENIED_SET",
-            {"target_user_id": user_id, "username": row.Username,
-             "grant_id": grant_id, "permission": code, "effect": effect,
-             "scope": scope},
-            201
-        )
+            grant_id = cursor.fetchone()[0]
+            granted.append({"id": grant_id, "permission_code": code})
 
-    return success(
-        {"id": grant_id, "permission_code": code, "effect": effect, **scope},
-        "Đã lưu quyền.",
-        201
+            log_activity_in_transaction(
+                cursor,
+                "PERMISSION_GRANTED" if effect == "ALLOW" else "PERMISSION_DENIED_SET",
+                {"target_user_id": user_id, "username": row.Username,
+                 "grant_id": grant_id, "permission": code, "effect": effect,
+                 "scope": scope},
+                201
+            )
+
+        if not granted:
+            raise AdminError(
+                "Quyền với phạm vi này đã được cấp." if len(codes) == 1
+                else "Tất cả quyền đã chọn đều đã được cấp với phạm vi này.",
+                409
+            )
+
+    data = {**granted[0], "effect": effect, **scope,
+            "granted": granted, "skipped": skipped}
+
+    message = (
+        "Đã lưu quyền." if len(codes) == 1
+        else f"Đã lưu {len(granted)} quyền"
+        + (f", bỏ qua {len(skipped)} quyền đã có." if skipped else ".")
     )
+
+    return success(data, message, 201)
 
 
 @admin_bp.route(

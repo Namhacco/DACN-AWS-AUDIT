@@ -117,8 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
         state.catalog = data.permissions;
         state.accounts = data.aws_accounts;
 
-        $("grant-code").replaceChildren(...data.permissions.map(p =>
-            el("option", { value: p.code }, `${p.name} (${p.code})`)));
+        renderPermissionPicker(data.permissions);
 
         $("grant-account").replaceChildren(
             el("option", { value: "" }, "Mọi account"),
@@ -129,23 +128,69 @@ document.addEventListener("DOMContentLoaded", () => {
         updateScopeInputs();
     }
 
+    const CATEGORY_LABELS = {
+        MONITORING: "Giám sát",
+        AUDIT: "Kiểm toán",
+        AI: "AI",
+        AWS_READ: "Xem tài nguyên AWS",
+        AWS_WRITE: "Thay đổi hạ tầng AWS"
+    };
+
+    function renderPermissionPicker(permissions) {
+
+        const groups = new Map();
+
+        permissions.forEach(p => {
+            if (!groups.has(p.category)) groups.set(p.category, []);
+            groups.get(p.category).push(p);
+        });
+
+        $("grant-codes").replaceChildren(...[...groups].map(([category, items]) =>
+            el("div", { class: "perm-group" },
+                el("strong", {}, CATEGORY_LABELS[category] || category),
+                ...items.map(p => el("label", { class: "perm-option", title: p.code },
+                    el("input", { type: "checkbox", value: p.code, name: "grant-code" }),
+                    el("span", {}, p.name)
+                ))
+            )
+        ));
+    }
+
+    function selectedCodes() {
+        return [...document.querySelectorAll("#grant-codes input:checked")].map(i => i.value);
+    }
+
     function updateScopeInputs() {
 
-        const code = $("grant-code").value;
-        const permission = state.catalog.find(p => p.code === code);
-        const scoped = Boolean(permission && permission.supports_scope);
+        const codes = selectedCodes();
+        const chosen = state.catalog.filter(p => codes.includes(p.code));
+        const scoped = chosen.length > 0 && chosen.every(p => p.supports_scope);
 
         document.querySelectorAll("#grant-form [data-scope]").forEach(input => {
             input.disabled = !scoped;
             if (!scoped) input.value = "";
         });
 
-        $("grant-scope-note").textContent = scoped
-            ? "Quyền này hỗ trợ giới hạn theo Account / Region / Resource / Action."
-            : "Quyền này áp dụng toàn hệ thống (không hỗ trợ giới hạn phạm vi).";
+        $("grant-count").textContent = codes.length
+            ? `Đã chọn ${codes.length} quyền`
+            : "Chưa chọn quyền nào";
+
+        $("grant-scope-note").textContent = !chosen.length
+            ? "Tích một hoặc nhiều quyền để cấp cùng lúc."
+            : scoped
+                ? "Các quyền đã chọn hỗ trợ giới hạn theo Account / Region / Resource / Action."
+                : "Có quyền áp dụng toàn hệ thống trong danh sách, nên không giới hạn phạm vi được. "
+                  + "Muốn giới hạn phạm vi, chỉ chọn các quyền xem/thay đổi tài nguyên AWS.";
     }
 
-    $("grant-code").addEventListener("change", updateScopeInputs);
+    function setAllCodes(checked) {
+        document.querySelectorAll("#grant-codes input").forEach(i => { i.checked = checked; });
+        updateScopeInputs();
+    }
+
+    $("grant-codes").addEventListener("change", updateScopeInputs);
+    $("grant-select-all").addEventListener("click", () => setAllCodes(true));
+    $("grant-select-none").addEventListener("click", () => setAllCodes(false));
 
     // ---------------- DETAIL ----------------
 
@@ -374,8 +419,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (!user) return;
 
+        const codes = selectedCodes();
+
+        if (!codes.length) {
+            toast("Hãy tích ít nhất một quyền.", "error");
+            return;
+        }
+
         const body = {
-            permission_code: $("grant-code").value,
+            permission_codes: codes,
             effect: $("grant-effect").value,
             account_id: $("grant-account").value,
             region: $("grant-region").value.trim(),
@@ -384,13 +436,17 @@ document.addEventListener("DOMContentLoaded", () => {
             action_type: $("grant-action-type").value
         };
 
-        const permission = state.catalog.find(p => p.code === body.permission_code);
+        const names = codes.map(code => {
+            const permission = state.catalog.find(p => p.code === code);
+            return permission ? permission.name : code;
+        });
 
         const ok = await confirmAction({
             title: body.effect === "ALLOW" ? "Cấp quyền" : "Chặn quyền",
-            message: `${body.effect === "ALLOW" ? "Cấp" : "Chặn"} quyền "${permission ? permission.name : body.permission_code}" cho ${user.username}?`,
+            message: `${body.effect === "ALLOW" ? "Cấp" : "Chặn"} ${codes.length} quyền cho ${user.username}: `
+                + names.join(", ") + "?",
             confirmLabel: "Lưu quyền",
-            danger: body.permission_code.startsWith("MANAGE_") || body.permission_code === "EXECUTE_AI_REMEDIATION"
+            danger: codes.some(code => code.startsWith("MANAGE_") || code === "EXECUTE_AI_REMEDIATION")
         });
 
         if (!ok) return;
@@ -403,6 +459,8 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             toast(result.message);
+
+            setAllCodes(false);
 
             await openDetail(user.user_id);
 

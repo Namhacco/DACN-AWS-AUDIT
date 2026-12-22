@@ -11,12 +11,13 @@ Cách đọc file này:
   - [GHI AWS]  : thay đổi THẬT trên AWS. Chỉ làm với Security Group dùng
                  để thử nghiệm, không làm trên tài nguyên đang chạy.
 
-Gồm 5 phần:
+Gồm 6 phần:
   PHẦN 1. Chuẩn bị
   PHẦN 2. Kiểm thử tự động (unit test, khoảng 2 phút)
   PHẦN 3. Các kịch bản kiểm thử chạy riêng
   PHẦN 4. Kiểm tra toàn vẹn dữ liệu
   PHẦN 5. Kiểm thử thủ công từng chức năng trên giao diện web
+  PHẦN 6. Trang Hạ tầng AWS: điều kiện gây lỗi và cách sửa
 
 
 ==========================================================================
@@ -265,6 +266,7 @@ Mỗi mục ghi: Thao tác -> Kết quả mong đợi. Đánh dấu [x] khi đ�
 
 ---- 5.7. Thay đổi AWS qua Execution Engine ----
 # Chỉ làm trên một Security Group dùng để THỬ NGHIỆM.
+# Danh sách đầy đủ điều kiện gây lỗi và cách sửa cho cả 32 hành động: PHẦN 6.
 
 [ ] Hạ tầng AWS -> thử thêm rule mở cổng 22 cho 0.0.0.0/0   [CHỈ ĐỌC]
     -> Safety Check BLOCK (PUBLIC_SENSITIVE_PORT): không tạo/duyệt được.
@@ -310,9 +312,329 @@ Mỗi mục ghi: Thao tác -> Kết quả mong đợi. Đánh dấu [x] khi đ�
 
 
 ==========================================================================
+ PHẦN 6. TRANG HẠ TẦNG AWS: ĐIỀU KIỆN GÂY LỖI VÀ CÁCH SỬA
+==========================================================================
+
+# Trang Hạ tầng AWS gửi yêu cầu thay đổi qua Execution Engine. Một yêu cầu
+# có thể bị dừng ở 4 chỗ, theo thứ tự. Biết lỗi dừng ở đâu là biết cách sửa:
+#
+#   (1) KIỂM TRA THAM SỐ  - lúc bấm Tạo yêu cầu. Báo đỏ ngay trên form,
+#                           yêu cầu KHÔNG được tạo. Không gọi AWS.
+#   (2) SAFETY CHECK      - lúc tạo và lúc duyệt. Đọc trạng thái AWS thật
+#                           bằng aws-audit (chỉ đọc).
+#                           BLOCK = cấm, không ai tạo/duyệt/thực thi được.
+#                           WARN  = được, nhưng phải tích "đã đọc và chấp nhận".
+#   (3) THỰC THI          - trạng thái FAILED. Xem ô "Kết quả thực thi &
+#                           xác minh": "stage" cho biết hỏng ở đâu,
+#                           "aws_error" là mã lỗi AWS trả về.
+#   (4) XÁC MINH          - trạng thái VERIFICATION_FAILED: AWS báo đã làm
+#                           nhưng đọc lại không thấy đúng như mong đợi.
+#
+# Ví dụ thật: tạo VPC với CIDR 0.0.0.0/14 qua được (1) và (2) vì đúng cú
+# pháp CIDR, nhưng AWS từ chối ở (3) với "aws_error": "InvalidVpc.Range"
+# (VPC chỉ nhận dải /16 đến /28). Trạng thái FAILED, không có VPC nào được
+# tạo. Cách sửa: tạo yêu cầu mới với CIDR nội bộ, ví dụ 10.20.0.0/16.
+#
+# Trạng thái FAILED/REJECTED/CANCELLED là kết thúc, không sửa lại được:
+# luôn TẠO YÊU CẦU MỚI với tham số đúng.
+
+---- 6.1. Lỗi kiểm tra tham số (dừng ở bước 1, chung cho mọi hành động) ----
+
+  Điều kiện gây lỗi                         | Thông báo           | Cách sửa
+  ------------------------------------------+---------------------+---------------------------
+  Bỏ trống ô bắt buộc                        | Thiếu tham số: ...  | Điền đủ các ô có dấu *
+  ID sai định dạng: "vpc123", "sg_abc",      | ... không đúng định | Copy đúng ID từ trang Tài
+  thiếu tiền tố, có chữ in hoa               | dạng AWS ID         | nguyên AWS (vpc-..., sg-...,
+                                             |                     | subnet-..., rtb-..., acl-...,
+                                             |                     | igw-..., nat-..., eipalloc-...,
+                                             |                     | eni-..., rtbassoc-...)
+  CIDR sai cú pháp: "10.0.0.0/33",           | ... không hợp lệ    | Ghi đúng dạng a.b.c.d/n
+  "10.0.0/16", "abc"                         |                     |
+  CIDR có bit host: "10.0.0.5/16"            | ... không hợp lệ    | Dùng địa chỉ mạng: 10.0.0.0/16
+  CIDR IPv6 ở ô chỉ nhận IPv4 (VPC, Subnet,  | ... phải là IPv4    | Dùng IPv4. Chỉ rule Security
+  Route, NACL)                               |                     | Group nhận cả IPv6 (::/0)
+  Cổng ngoài -1 ... 65535, hoặc chữ          | ... phải là số      | Nhập số nguyên 0-65535
+                                             | nguyên trong [...]  |
+  TCP/UDP: "Từ cổng" lớn hơn "Đến cổng"      | Dải cổng không hợp  | Từ cổng <= Đến cổng
+                                             | lệ                  |
+  TCP/UDP/ICMP của Security Group mà bỏ      | TCP/UDP/ICMP cần    | Điền cả 2 ô. ICMP: Từ cổng =
+  trống cổng                                 | from_port và to_port| loại ICMP, Đến cổng = mã;
+                                             |                     | -1 và -1 = mọi loại ICMP
+  Tên/Mô tả Security Group có dấu tiếng      | ... chứa ký tự      | Chỉ dùng chữ không dấu, số,
+  Việt hoặc dài hơn 255 ký tự                | không hợp lệ        | khoảng trắng và . _ - : / ( )
+                                             |                     | # , @ [ ] + = & ; { } ! $ *
+                                             |                     | (giới hạn của AWS)
+  Tên (tag Name) dài hơn 128 ký tự hoặc có   | ... chứa ký tự      | Rút gọn; được dùng tiếng
+  ký tự lạ như < > " '                       | không hợp lệ        | Việt có dấu ở ô này
+  Tag có khóa bắt đầu bằng "aws:"            | Không được sửa tag  | Đặt khóa khác, ví dụ Project
+                                             | hệ thống aws:*      |
+  Availability Zone sai: "ap-southeast-2",   | ... không hợp lệ    | Ghi đủ chữ cái cuối:
+  "apse2a"                                   |                     | ap-southeast-2a / 2b / 2c
+  Số thứ tự rule NACL ngoài 1 ... 32766      | ... phải là số      | Chọn số trong 1-32766, ví dụ
+                                             | nguyên trong [...]  | 100, 110, 120
+
+---- 6.2. Safety Check (dừng ở bước 2) ----
+
+# BLOCK - không ai làm được, kể cả Admin. Sửa tham số rồi tạo yêu cầu mới.
+
+  Mã BLOCK               | Điều kiện gây ra                         | Cách sửa
+  -----------------------+------------------------------------------+-----------------------------
+  PUBLIC_SENSITIVE_PORT  | Inbound từ 0.0.0.0/0 hoặc ::/0 chạm cổng | Giới hạn nguồn về IP cụ thể
+                         | nhạy cảm: 22 SSH, 23, 135, 139, 445,     | (ví dụ 203.0.113.10/32) hoặc
+                         | 1433, 1521, 2375, 2379, 3306, 3389,      | dải nội bộ 10.0.0.0/16
+                         | 5432, 5601, 5900, 6379, 9200, 11211,     |
+                         | 27017 (kể cả nằm trong một dải cổng)     |
+  PUBLIC_ALL_TRAFFIC     | Rule giao thức -1 (mọi lưu lượng) cho    | Chọn tcp/udp và cổng cụ thể
+                         | 0.0.0.0/0 hoặc ::/0                      |
+  PUBLIC_WIDE_PORT_RANGE | Inbound từ Internet với dải cổng rộng    | Mở tối đa 10 cổng liên tiếp,
+                         | hơn 10 cổng, ví dụ 8000-8100             | ví dụ 8080-8089
+  RULE_EXISTS            | Thêm rule đã có y hệt trên SG            | Không cần thêm; hoặc đổi
+                         |                                          | cổng/CIDR
+  RULE_NOT_FOUND         | Thu hồi rule không tồn tại. Phải khớp    | Xem SG trên trang Tài nguyên
+                         | ĐÚNG giao thức, Từ cổng, Đến cổng, CIDR  | AWS, nhập y hệt rule đang có
+  RESOURCE_NOT_FOUND     | ID đúng định dạng nhưng không có trong   | Kiểm tra ID; tài nguyên có
+                         | account 326204937233 / ap-southeast-2    | thể đã bị xóa hoặc ở region
+                         |                                          | khác
+  CROSS_VPC              | Các tài nguyên trong một yêu cầu thuộc   | Chọn subnet/route table/NACL/
+                         | VPC khác nhau (ví dụ gắn subnet VPC A    | SG cùng một VPC
+                         | vào route table VPC B)                   |
+  DEFAULT_VPC            | Xóa Default VPC                          | Không được phép; chỉ xóa VPC
+                         |                                          | tự tạo
+  DEFAULT_SECURITY_GROUP | Xóa SG tên "default"                     | Không được phép
+  MAIN_ROUTE_TABLE       | Xóa Main Route Table của VPC             | Không được phép; chỉ xóa
+                         |                                          | route table tự tạo
+  LOCAL_ROUTE            | Thêm/xóa route trùng CIDR của VPC (route | Không được phép; route local
+                         | local)                                   | do AWS quản lý
+  ROUTE_EXISTS           | Thêm route có CIDR đích đã tồn tại       | Xóa route cũ trước, hoặc đổi
+                         |                                          | CIDR đích
+  NACL_RULE_EXISTS       | Thêm NACL rule trùng số thứ tự và cùng   | Chọn số thứ tự khác
+                         | chiều (inbound/outbound)                 |
+  NACL_RULE_NOT_FOUND    | Xóa NACL rule không có số đó, hoặc chọn  | Kiểm tra số và ô Outbound
+                         | sai chiều Outbound                       |
+  NACL_PUBLIC_SENSITIVE  | NACL allow từ 0.0.0.0/0: giao thức -1,   | Đổi sang deny, hoặc nguồn cụ
+                         | hoặc inbound chạm cổng nhạy cảm          | thể, hoặc cổng không nhạy cảm
+  WRONG_ACCOUNT /        | Yêu cầu không thuộc account/region của   | Không sửa được từ giao diện:
+  WRONG_REGION           | dự án                                    | kiểm tra cấu hình dự án
+
+# WARN - vẫn làm được, nhưng người duyệt phải tích xác nhận từng cảnh báo.
+
+  Mã WARN              | Khi nào xuất hiện                    | Ý nghĩa / nên làm gì
+  ---------------------+--------------------------------------+-------------------------------
+  HIGH_RISK            | Hành động mức HIGH (xóa, route,      | Đọc kỹ tham số trước khi duyệt
+                       | NACL, gateway, EIP...)               |
+  SELF_APPROVAL        | Người duyệt cũng là người tạo        | Chấp nhận được trong đồ án (1
+                       |                                      | admin); thực tế nên người khác
+  AI_SUGGESTED         | Yêu cầu tạo từ nút khắc phục của     | Đối chiếu tham số với finding
+                       | finding                              |
+  PUBLIC_EXPOSURE      | Mở cổng không nhạy cảm ra Internet,  | Bình thường với web 80/443;
+                       | hoặc outbound ra Internet            | xác nhận đúng nhu cầu
+  PUBLIC_ICMP          | Mở ICMP cho 0.0.0.0/0                | Thường chỉ để ping thử
+  STATE_UNVERIFIED     | aws-audit không đọc được AWS (mất    | Kiểm tra mạng và profile
+                       | mạng, thiếu quyền Describe)          | aws-audit; nên thử lại sau
+  VPC_HAS_DEPENDENCIES | Xóa VPC còn subnet/SG                | AWS sẽ từ chối: xóa phụ thuộc
+                       |                                      | trước (xem 6.6)
+  SG_IN_USE            | Xóa SG đang gắn network interface    | AWS sẽ từ chối: gỡ SG khỏi máy
+  SUBNET_IN_USE        | Xóa subnet còn network interface     | AWS sẽ từ chối: xóa máy/ENI
+  DEFAULT_ROUTE        | Thêm/xóa route 0.0.0.0/0             | Ảnh hưởng toàn bộ đường ra
+                       |                                      | Internet của subnet
+  DEFAULT_NACL         | Sửa Default Network ACL              | Ảnh hưởng mọi subnet mặc định
+  SERVICE_DISRUPTION   | Detach Internet Gateway              | VPC mất kết nối Internet
+  EIP_IN_USE           | Gỡ/release Elastic IP đang gắn       | Máy đang dùng IP sẽ mất IP đó
+  PUBLIC_SUBNET        | Bật tự gán Public IP cho subnet      | Máy mới sẽ có IP công khai
+  COST                 | Tạo NAT Gateway, cấp Elastic IP      | Có phí theo giờ: xóa ngay sau
+                       |                                      | khi thử
+
+---- 6.3. Lỗi quyền và quy trình phê duyệt ----
+
+  Điều kiện gây lỗi                          | Kết quả                 | Cách sửa
+  -------------------------------------------+-------------------------+-------------------------
+  Nhân viên không có quyền MANAGE_* của      | Bị từ chối (403), không | Admin cấp quyền ở Người
+  nhóm tài nguyên (MANAGE_VPC,               | thấy hành động trong    | dùng & phân quyền
+  MANAGE_SECURITY_GROUPS...)                 | danh sách               |
+  Quyền giới hạn 1 tài nguyên (ví dụ chỉ     | Bị từ chối (403)        | Admin mở rộng phạm vi
+  sg-A) nhưng thao tác trên sg-B             |                         | quyền, hoặc làm trên sg-A
+  Có quyền ALLOW nhưng cũng bị DENY          | Bị từ chối (DENY thắng) | Admin thu hồi DENY
+  Tạo yêu cầu "khắc phục" từ finding mà      | Không có quyền          | Cấp EXECUTE_AI_REMEDIATION
+  thiếu quyền                                | EXECUTE_AI_REMEDIATION  |
+  Nhân viên bấm Duyệt hoặc Từ chối           | Bị từ chối (403)        | Chỉ ADMIN được duyệt
+  Duyệt khi chưa tích đủ các cảnh báo WARN   | Không duyệt được        | Tích xác nhận từng cảnh báo
+  Thực thi yêu cầu chưa APPROVED, hoặc đã    | Không chạy              | Mỗi yêu cầu chỉ chạy 1 lần;
+  SUCCEEDED/FAILED                           |                         | muốn làm lại thì tạo mới
+  Hủy yêu cầu đã chạy                        | Không hủy được          | Chỉ hủy khi còn chờ duyệt
+                                             |                         | hoặc đã duyệt chưa chạy
+# Ghi chú: hành động LOW (chỉ có Gắn Tag) không có cảnh báo thì tự duyệt.
+# MEDIUM, HIGH và mọi yêu cầu do AI đề xuất luôn cần ADMIN duyệt.
+
+---- 6.4. Kiểm thử theo từng nhóm tài nguyên ----
+
+# Mỗi nhóm: [ĐÚNG] = ca chạy thành công; [LỖI] = điều kiện cố ý gây lỗi,
+# kèm kết quả mong đợi -> cách sửa. Ca [LỖI] dừng ở bước 1 hoặc BLOCK
+# (bước 2) không gửi gì tới AWS. Ca [LỖI] ra FAILED (bước 3) có gửi lệnh
+# nhưng AWS từ chối nên không có gì thay đổi. Ca [ĐÚNG] là [GHI AWS].
+
+VPC (quyền MANAGE_VPC)
+  [ĐÚNG] Tạo VPC: CIDR 10.20.0.0/16, Tên TestVPC1
+         -> SUCCEEDED, VPC hiện trên trang Tài nguyên AWS.
+  [LỖI]  CIDR 0.0.0.0/14 hoặc 10.0.0.0/8
+         -> FAILED, aws_error InvalidVpc.Range (VPC chỉ nhận /16 ... /28)
+         -> tạo lại với /16 ... /28, dải nội bộ 10.x / 172.16-31.x / 192.168.x.
+  [LỖI]  Tạo VPC thứ 6 trong region
+         -> FAILED, VpcLimitExceeded (mặc định tối đa 5 VPC/region)
+         -> xóa VPC thử nghiệm cũ hoặc xin tăng hạn mức AWS.
+  [LỖI]  Xóa Default VPC -> BLOCK DEFAULT_VPC.
+  [LỖI]  Xóa VPC còn subnet/SG/IGW
+         -> WARN VPC_HAS_DEPENDENCIES; nếu vẫn chạy: FAILED DependencyViolation
+         -> dọn theo thứ tự ở 6.6 rồi xóa lại.
+
+Subnet (quyền MANAGE_SUBNETS)
+  [ĐÚNG] Tạo Subnet: VPC vừa tạo, CIDR 10.20.1.0/24, AZ ap-southeast-2a.
+  [LỖI]  CIDR nằm ngoài dải của VPC (ví dụ 10.30.1.0/24 cho VPC 10.20.0.0/16)
+         -> FAILED InvalidSubnet.Range -> chọn dải con của VPC.
+  [LỖI]  CIDR trùng/chồng lên subnet đã có
+         -> FAILED InvalidSubnet.Conflict -> chọn 10.20.2.0/24, 10.20.3.0/24...
+  [LỖI]  Subnet lớn hơn /16 hoặc nhỏ hơn /28 (ví dụ /29)
+         -> FAILED InvalidSubnet.Range -> dùng /16 ... /28.
+  [LỖI]  AZ không có trong region (ap-southeast-2z)
+         -> FAILED InvalidParameterValue -> dùng 2a, 2b hoặc 2c.
+  [LỖI]  Xóa subnet còn máy chủ/ENI -> WARN SUBNET_IN_USE; FAILED DependencyViolation.
+
+Route Table (quyền MANAGE_ROUTE_TABLES)
+  [ĐÚNG] Tạo Route Table trong VPC thử nghiệm; thêm route 0.0.0.0/0 tới igw-...
+         đã attach vào CÙNG VPC -> SUCCEEDED (kèm WARN DEFAULT_ROUTE).
+  [LỖI]  Đích route là IGW chưa attach vào VPC đó
+         -> FAILED (InvalidParameterValue / Gateway.NotAttached)
+         -> attach IGW vào VPC trước (nhóm Gateway).
+  [LỖI]  Ô "Đích" nhập sg-..., eni-... -> lỗi định dạng (chỉ nhận igw- hoặc nat-).
+  [LỖI]  CIDR đích trùng CIDR của VPC -> BLOCK LOCAL_ROUTE.
+  [LỖI]  Thêm route CIDR đã có -> BLOCK ROUTE_EXISTS.
+  [LỖI]  Gắn subnet của VPC khác -> BLOCK CROSS_VPC.
+  [LỖI]  Gỡ subnet với Association ID sai -> FAILED InvalidAssociationID.NotFound
+         -> lấy rtbassoc-... đúng trên trang Tài nguyên AWS.
+  [LỖI]  Xóa Main Route Table -> BLOCK MAIN_ROUTE_TABLE.
+  [LỖI]  Xóa route table còn gắn subnet -> FAILED DependencyViolation
+         -> gỡ subnet khỏi route table trước.
+
+Security Group (quyền MANAGE_SECURITY_GROUPS)
+  [ĐÚNG] Tạo SG: VPC thử nghiệm, Tên test-sg, Mô tả Test SG.
+  [ĐÚNG] Thêm Inbound: tcp, 8080-8080, CIDR 203.0.113.10/32 -> SUCCEEDED.
+  [ĐÚNG] Thêm Inbound: tcp, 443-443, 0.0.0.0/0 -> WARN PUBLIC_EXPOSURE, HIGH.
+  [ĐÚNG] Thu hồi Inbound: nhập y hệt rule 8080 ở trên -> SUCCEEDED, rule mất.
+  [LỖI]  Tên SG có dấu ("Nhóm thử") -> lỗi ký tự (bước 1) -> viết không dấu.
+  [LỖI]  Tên SG bắt đầu bằng "sg-" -> FAILED InvalidParameterValue -> đổi tên.
+  [LỖI]  Tên SG trùng một SG khác trong cùng VPC
+         -> FAILED InvalidGroup.Duplicate -> đặt tên khác.
+  [LỖI]  Inbound tcp 22 từ 0.0.0.0/0 -> BLOCK PUBLIC_SENSITIVE_PORT.
+  [LỖI]  Inbound tcp 5000-6000 từ 0.0.0.0/0
+         -> BLOCK PUBLIC_SENSITIVE_PORT (dải chứa 5432, 5601, 5900).
+  [LỖI]  Inbound tcp 8000-8100 từ 0.0.0.0/0 -> BLOCK PUBLIC_WIDE_PORT_RANGE.
+  [LỖI]  Inbound giao thức -1 từ 0.0.0.0/0 -> BLOCK PUBLIC_ALL_TRAFFIC.
+  [LỖI]  Thêm lại rule đã có -> BLOCK RULE_EXISTS.
+  [LỖI]  Thu hồi rule nhập lệch 1 chi tiết (cổng hoặc CIDR) -> BLOCK RULE_NOT_FOUND.
+  [LỖI]  Xóa SG "default" -> BLOCK DEFAULT_SECURITY_GROUP.
+  [LỖI]  Xóa SG đang gắn máy/ENI hoặc đang được SG khác tham chiếu
+         -> WARN SG_IN_USE; FAILED DependencyViolation -> gỡ phụ thuộc trước.
+
+Network ACL (quyền MANAGE_NETWORK_ACL)
+  [ĐÚNG] Thêm rule: số 100, Outbound bỏ tích, tcp, allow, 10.20.0.0/16, 443-443.
+  [ĐÚNG] Thêm rule deny: số 90, tcp, deny, 0.0.0.0/0, 23-23.
+  [LỖI]  Số thứ tự đã dùng cùng chiều -> BLOCK NACL_RULE_EXISTS -> đổi số.
+  [LỖI]  allow từ 0.0.0.0/0 cổng 3389 (inbound) -> BLOCK NACL_PUBLIC_SENSITIVE.
+  [LỖI]  allow giao thức -1 từ 0.0.0.0/0 -> BLOCK NACL_PUBLIC_SENSITIVE.
+  [LỖI]  Xóa rule số không tồn tại hoặc sai ô Outbound -> BLOCK NACL_RULE_NOT_FOUND.
+  # Lưu ý: NACL xét rule theo số nhỏ trước. Rule deny số nhỏ hơn sẽ chặn
+  # rule allow số lớn hơn cùng cổng; đây là hành vi đúng của AWS.
+
+Internet Gateway và NAT Gateway (quyền MANAGE_GATEWAYS)
+  [ĐÚNG] Tạo IGW -> Attach vào VPC thử nghiệm (HIGH, cần Admin duyệt).
+  [LỖI]  Attach IGW vào VPC đã có IGW khác
+         -> FAILED Resource.AlreadyAssociated (mỗi VPC 1 IGW).
+  [LỖI]  Attach IGW đã gắn VPC khác -> FAILED Resource.AlreadyAssociated
+         -> detach khỏi VPC cũ trước.
+  [LỖI]  Detach IGW khỏi VPC mà nó không gắn -> FAILED Gateway.NotAttached.
+  [LỖI]  Xóa IGW còn đang attach -> FAILED DependencyViolation -> detach trước.
+  [LỖI]  Detach IGW khi còn Elastic IP/máy có IP công khai trong VPC
+         -> FAILED DependencyViolation -> gỡ/release Elastic IP trước.
+  [ĐÚNG] (Có phí) Tạo NAT: Subnet public + Allocation ID của Elastic IP chưa gắn.
+         Chờ vài phút (chạy lâu) -> SUCCEEDED khi NAT "available".
+  [LỖI]  Elastic IP đã gắn chỗ khác -> NAT FAILED hoặc VERIFICATION_FAILED
+         -> dùng Elastic IP chưa gắn.
+  # NAT và Elastic IP tính phí theo giờ: XÓA NGAY sau khi thử (6.6).
+
+Elastic IP (quyền MANAGE_ELASTIC_IP)
+  [ĐÚNG] (Có phí) Cấp Elastic IP -> có eipalloc-...
+  [ĐÚNG] Gắn vào Network Interface eni-... của một máy đang chạy.
+  [LỖI]  Cấp quá 5 Elastic IP -> FAILED AddressLimitExceeded -> release bớt.
+  [LỖI]  Gắn vào eni-... không tồn tại -> BLOCK RESOURCE_NOT_FOUND.
+  [LỖI]  Release Elastic IP đang gắn -> WARN EIP_IN_USE; có thể FAILED
+         InvalidIPAddress.InUse -> gỡ (disassociate) trước rồi release.
+  [LỖI]  Gỡ Elastic IP chưa gắn đâu -> FAILED (không có association).
+
+Tag (quyền MANAGE_AWS_TAGS, mức LOW)
+  [ĐÚNG] Gắn Tag: Resource ID là VPC thử nghiệm, khóa Project, giá trị DACN
+         -> tự duyệt (LOW, không cảnh báo) -> SUCCEEDED.
+  [LỖI]  Khóa "aws:Name" -> lỗi bước 1 (tag hệ thống).
+  [LỖI]  Resource ID không tồn tại -> BLOCK RESOURCE_NOT_FOUND.
+
+---- 6.5. Đọc lỗi khi thực thi (FAILED / VERIFICATION_FAILED) ----
+
+# Mở yêu cầu trong Trung tâm phê duyệt, xem ô "Kết quả thực thi & xác minh".
+
+  Thông tin trong kết quả              | Ý nghĩa                    | Cách sửa
+  -------------------------------------+----------------------------+----------------------------
+  "stage": "identity",                 | Profile aws-remediation    | Chạy: aws sts get-caller-
+  lỗi WRONG_IDENTITY                   | trỏ sai account hoặc sai   | identity --profile
+                                       | IAM user                   | aws-remediation; phải là
+                                       |                            | 326204937233 và user
+                                       |                            | dacn-remediation-service
+  "stage": "identity", lỗi             | Không có/hết hạn khóa AWS, | Kiểm tra file credentials,
+  InvalidClientTokenId, Expired...     | mất mạng                   | mạng; tạo yêu cầu mới
+  "stage": "execute",                  | IAM user thiếu quyền cho   | Bổ sung đúng API vào policy
+  "permission_denied": true            | API này (UnauthorizedOper- | docs\iam\aws-remediation-
+                                       | ation / AccessDenied)      | least-privilege-policy.json
+                                       |                            | (người quản trị IAM làm)
+  "stage": "execute",                  | Tham số đúng cú pháp nhưng | Đọc mã aws_error, đối chiếu
+  "permission_denied": false,          | AWS không chấp nhận        | danh sách ở 6.4, tạo yêu
+  có "aws_error"                       |                            | cầu mới với tham số đúng
+  VERIFICATION_FAILED,                 | AWS đã nhận lệnh nhưng đọc | Mở AWS Console xem trạng
+  STATE_MISMATCH                       | lại 6 lần trong ~10 giây  | thái thật; với NAT/xóa có
+                                       | chưa thấy đúng             | thể chỉ chậm. Chạy kiểm
+                                       |                            | toán lại để cập nhật
+  UNEXPECTED_RESPONSE /                | Phản hồi lạ hoặc lỗi trong | Tìm mã lỗi trong cửa sổ
+  INTERNAL_ERROR                       | ứng dụng                   | web_app.py, gửi nhóm phát
+                                       |                            | triển
+
+# Sau SUCCEEDED hoặc VERIFICATION_FAILED, hệ thống tự chạy lại kiểm toán.
+# Không sửa tay trạng thái trong SQL Server để "cho qua" một yêu cầu lỗi.
+
+---- 6.6. Kịch bản dựng và dọn mạng thử nghiệm (đúng thứ tự) ----
+
+# Dựng (mỗi dòng là một yêu cầu, chờ SUCCEEDED rồi mới làm dòng sau):
+  1. Tạo VPC 10.20.0.0/16                       -> ghi lại vpc-...
+  2. Tạo Subnet 10.20.1.0/24, ap-southeast-2a   -> ghi lại subnet-...
+  3. Tạo Internet Gateway                       -> ghi lại igw-...
+  4. Attach IGW vào VPC ở bước 1
+  5. Tạo Route Table trong VPC                  -> ghi lại rtb-...
+  6. Thêm route 0.0.0.0/0 -> igw-... vào route table
+  7. Gắn subnet vào route table                 -> ghi lại rtbassoc-...
+  8. Tạo Security Group test-sg trong VPC       -> ghi lại sg-...
+  9. Thêm inbound tcp 443 từ 0.0.0.0/0 vào test-sg
+# Thử các ca [LỖI] ở 6.4 trên đúng các tài nguyên này.
+
+# Dọn (làm NGƯỢC lại; sai thứ tự sẽ gặp DependencyViolation):
+  1. Release Elastic IP và xóa NAT Gateway nếu đã tạo (có phí)
+  2. Thu hồi rule và xóa Security Group test-sg
+  3. Gỡ subnet khỏi route table (dùng rtbassoc-...)
+  4. Xóa route 0.0.0.0/0, rồi xóa route table
+  5. Detach IGW khỏi VPC, rồi xóa IGW
+  6. Xóa subnet
+  7. Xóa VPC
+  8. Chạy kiểm toán lại; kiểm tra AWS Console không còn tài nguyên thử.
+
+==========================================================================
  SAU KHI KIỂM THỬ
 ==========================================================================
   - Thu hồi mọi rule đã thêm trên SG thử nghiệm (mục 5.7) nếu còn sót.
+  - Dọn mạng thử nghiệm theo thứ tự ở mục 6.6; xóa NAT/Elastic IP (có phí).
   - Khóa hoặc giữ lại tài khoản user01 tùy nhu cầu demo.
   - Ghi lại kết quả: ngày, máy, số test (Ran ... / OK), các mục [x] đạt,
     mục nào lỗi kèm mã lỗi và ảnh chụp cửa sổ web_app.py.
