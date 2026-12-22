@@ -1,111 +1,88 @@
 /**
- * Quản lý huy hiệu (badge) đếm số cảnh báo bảo mật chưa xác nhận trên thanh điều hướng Sidebar.
- * Tự động thăm dò /api/alerts mỗi 30 giây và khi cửa sổ trình duyệt nhận lại tiêu điểm (focus).
+ * Huy hieu (badge) dem so tren menu Sidebar:
+ * - Canh bao bao mat: so canh bao chua xac nhan (/api/alerts -> new_count).
+ * - Trung tam phe duyet / Yeu cau thay doi: so yeu cau dang cho nguoi dung xu ly
+ *   (/api/changes/count -> count). ADMIN: cho phe duyet; nhan vien: da duyet, cho thuc thi.
+ * Tu cap nhat moi 30 giay va khi cua so trinh duyet duoc focus lai.
  */
 "use strict";
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    // Tìm liên kết tới trang Cảnh báo bảo mật trong menu sidebar
-    const alertLink = document.querySelector(
-        '.menu a[href="/alerts"]'
-    );
+    const BADGES = [
+        {
+            href: "/alerts",
+            url: "/api/alerts",
+            read: data => data?.new_count,
+            label: (count) => `Cảnh báo bảo mật: ${count} chưa xác nhận`,
+            title: (count) => `${count} cảnh báo chưa xác nhận`
+        },
+        {
+            href: "/changes",
+            url: "/api/changes/count",
+            read: data => data?.count,
+            label: (count) => `Yêu cầu thay đổi: ${count} đang chờ bạn xử lý`,
+            title: (count) => `${count} yêu cầu đang chờ bạn xử lý`
+        }
+    ];
 
-    if (!alertLink) {
-        return;
-    }
+    const items = BADGES
+        .map(spec => ({ spec, link: document.querySelector(`.menu a[href="${spec.href}"]`) }))
+        .filter(item => item.link);
 
-    // Tạo phần tử badge hiển thị số lượng cảnh báo mới
-    const badge = document.createElement("span");
+    items.forEach(item => {
+        item.badge = document.createElement("span");
+        item.badge.className = "alert-badge";
+        item.badge.hidden = true;
+        item.link.appendChild(item.badge);
+        item.loading = false;
+    });
 
-    badge.className = "alert-badge";
-    badge.hidden = true;
+    async function update(item) {
 
-    alertLink.appendChild(badge);
-
-    // Cờ chống gọi API đồng thời khi request trước chưa hoàn tất
-    let loading = false;
-
-    /**
-     * Tải số cảnh báo trạng thái NEW từ /api/alerts và cập nhật badge hiển thị.
-     */
-    async function updateAlertBadge() {
-
-        if (loading) {
+        // Chong goi API chong cheo khi request truoc chua xong.
+        if (item.loading) {
             return;
         }
 
-        loading = true;
+        item.loading = true;
 
         try {
 
-            const response = await fetch("/api/alerts", {
-                cache: "no-store"
-            });
-
+            const response = await fetch(item.spec.url, { cache: "no-store" });
             const result = await response.json();
 
-            if (
-                !response.ok ||
-                result.status !== "SUCCESS"
-            ) {
-                throw new Error(
-                    "Không thể tải số cảnh báo."
-                );
+            if (!response.ok || result.status !== "SUCCESS") {
+                throw new Error("Không thể tải số thông báo.");
             }
 
-            const count = result.data?.new_count;
+            const count = item.spec.read(result.data);
 
-            if (
-                !Number.isInteger(count) ||
-                count < 0
-            ) {
-                throw new Error(
-                    "Số cảnh báo không hợp lệ."
-                );
+            if (!Number.isInteger(count) || count < 0) {
+                throw new Error("Số thông báo không hợp lệ.");
             }
 
-            // Giới hạn hiển thị tối đa "99+" để tránh vỡ bố cục badge
-            badge.textContent = count > 99
-                ? "99+"
-                : String(count);
-
-            badge.title =
-                `${count} cảnh báo chưa xác nhận`;
-
-            badge.hidden = count === 0;
-
-            alertLink.setAttribute(
-                "aria-label",
-                `Cảnh báo bảo mật: ${count} chưa xác nhận`
-            );
+            // Gioi han "99+" de khong vo bo cuc badge.
+            item.badge.textContent = count > 99 ? "99+" : String(count);
+            item.badge.title = item.spec.title(count);
+            item.badge.hidden = count === 0;
+            item.link.setAttribute("aria-label", item.spec.label(count));
 
         } catch (error) {
 
-            // Ẩn badge nếu gặp lỗi tải dữ liệu để tránh hiển thị số liệu cũ sai lệch
-            badge.hidden = true;
-
-            alertLink.removeAttribute("aria-label");
-
-            console.error(
-                "Alert badge error:",
-                error
-            );
+            // Loi thi an badge, khong hien so cu sai lech.
+            item.badge.hidden = true;
+            item.link.removeAttribute("aria-label");
+            console.error("Sidebar badge error:", item.spec.url, error);
 
         } finally {
-
-            loading = false;
+            item.loading = false;
         }
     }
 
-    // Cập nhật ngay khi tải trang, định kỳ mỗi 30 giây và khi quay lại tab
-    updateAlertBadge();
+    const updateAll = () => items.forEach(update);
 
-    setInterval(updateAlertBadge, 30000);
-
-    window.addEventListener(
-        "focus",
-        updateAlertBadge
-    );
-
+    updateAll();
+    setInterval(updateAll, 30000);
+    window.addEventListener("focus", updateAll);
 });

@@ -130,6 +130,7 @@ ENDPOINT_POLICY = {
     "changes.catalog_api": ALL_ROLES,
     "changes.changes_page": ALL_ROLES,
     "changes.list_api": ALL_ROLES,
+    "changes.count_api": ALL_ROLES,
     "changes.create_api": ALL_ROLES,
     "changes.detail_api": ALL_ROLES,
     "changes.cancel_api": ALL_ROLES,

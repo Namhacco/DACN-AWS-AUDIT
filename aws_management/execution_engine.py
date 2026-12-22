@@ -214,6 +214,23 @@ def list_requests(user, status=None, limit=100):
         return [row_dict(row) for row in cursor.fetchall()]
 
 
+def action_needed_count(user):
+    """So yeu cau dang cho chinh nguoi dung xu ly (badge menu Trung tam phe duyet).
+
+    ADMIN: yeu cau cho phe duyet. EMPLOYEE: yeu cau cua minh da duyet, cho thuc thi.
+    """
+    if user["role"] == "ADMIN":
+        sql, args = "SELECT COUNT(*) FROM dbo.ChangeRequests WHERE Status = 'PENDING_APPROVAL'", ()
+    else:
+        sql = ("SELECT COUNT(*) FROM dbo.ChangeRequests "
+               "WHERE Status = 'APPROVED' AND RequestedBy = ?")
+        args = (user["user_id"],)
+
+    with transaction() as cursor:
+        cursor.execute(sql, args)
+        return int(cursor.fetchone()[0])
+
+
 def change_alerts(limit=50):
     """Cảnh báo về thay đổi: thực thi lỗi, xác minh thất bại, HIGH tự phê duyệt."""
     with transaction() as cursor:

@@ -552,6 +552,21 @@ class EngineDatabaseTests(unittest.TestCase):
         self.assertEqual(item["status"], "PENDING_APPROVAL")  # LOW nhưng do AI đề xuất
         self.assertIn("AI_SUGGESTED", {i["code"] for i in item["safety"]["items"]})
 
+    def test_30b_menu_badge_counts_work_waiting_for_user(self):
+        admin_before = engine.action_needed_count(self.admin)
+        self.assertEqual(engine.action_needed_count(self.employee), 0)
+
+        item = self.create_revoke(self.employee, employee_perms("MANAGE_SECURITY_GROUPS"))
+        self.assertEqual(item["status"], "PENDING_APPROVAL")
+        # ADMIN: them 1 yeu cau cho duyet; nhan vien chua co gi phai lam.
+        self.assertEqual(engine.action_needed_count(self.admin), admin_before + 1)
+        self.assertEqual(engine.action_needed_count(self.employee), 0)
+
+        self.approve_all(item)
+        # Da duyet: het cho ADMIN, nhan vien co 1 yeu cau cho thuc thi.
+        self.assertEqual(engine.action_needed_count(self.admin), admin_before)
+        self.assertEqual(engine.action_needed_count(self.employee), 1)
+
     def test_31_cancel_and_reject(self):
         item = self.create_revoke(self.employee, employee_perms("MANAGE_SECURITY_GROUPS"))
         with self.assertRaises(engine.ChangeError):
@@ -597,6 +612,12 @@ class ChangeEndpointPolicyTests(unittest.TestCase):
         client = web_app.app.test_client()
         response = client.post("/api/changes", json={}, headers={"Origin": ORIGIN})
         self.assertIn(response.status_code, (401, 403))
+
+    def test_35b_menu_badge_endpoint_open_to_all_roles(self):
+        self.assertTrue(web_access.is_endpoint_allowed(
+            "changes.count_api", "/api/changes/count", "EMPLOYEE", employee_perms("VIEW_DASHBOARD")))
+        self.assertTrue(web_access.is_endpoint_allowed(
+            "changes.count_api", "/api/changes/count", "ADMIN", ADMIN_PERMS))
 
     def test_36_ai_remediation_params_from_audit_data(self):
         from types import SimpleNamespace

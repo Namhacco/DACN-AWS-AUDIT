@@ -108,6 +108,13 @@ def list_api():
     return success(engine.list_requests(current_user(), status=status))
 
 
+@changes_bp.route("/api/changes/count")
+@handle
+def count_api():
+    """So yeu cau cho nguoi dung hien tai xu ly (badge tren menu)."""
+    return success({"count": engine.action_needed_count(current_user())})
+
+
 @changes_bp.route("/api/changes", methods=["POST"])
 @handle
 def create_api():
