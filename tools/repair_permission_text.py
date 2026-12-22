@@ -47,6 +47,54 @@ def expected_rows():
     return rows
 
 
+# Dau hieu chu UTF-8 bi doc nham thanh cp1252/Latin-1 (vi du "Ã¡", "á»", "Ä‘").
+MOJIBAKE_MARKERS = ("Ã", "Ä", "Æ", "á»", "áº", "Â")
+
+
+def looks_broken(value):
+    return isinstance(value, str) and any(m in value for m in MOJIBAKE_MARKERS)
+
+
+def auto_repair(logger=print):
+    """Goi khi khoi dong web: chi sua dong co dau hieu loi font ro rang.
+
+    Ten quyen da duoc doi co chu y (khong co dau hieu loi) duoc giu nguyen.
+    Tra ve so quyen da sua.
+    """
+    expected = expected_rows()
+    connection = get_connection()
+    connection.autocommit = False
+    try:
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT PermissionCode, DisplayName, Description FROM dbo.Permissions"
+        )
+        fixed = 0
+        for code, display_name, description in cursor.fetchall():
+            if code not in expected:
+                continue
+            if not (looks_broken(display_name) or looks_broken(description)):
+                continue
+            good_name, good_description = expected[code]
+            cursor.execute(
+                "UPDATE dbo.Permissions SET DisplayName = ?, Description = ? "
+                "WHERE PermissionCode = ?",
+                (good_name, good_description, code),
+            )
+            if cursor.rowcount != 1:
+                raise RuntimeError(f"Khong cap nhat duoc {code}.")
+            fixed += 1
+        connection.commit()
+        if fixed:
+            logger(f"Da sua loi font cho {fixed} ten quyen trong dbo.Permissions.")
+        return fixed
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 def main(argv):
     apply = "--apply" in argv
     expected = expected_rows()

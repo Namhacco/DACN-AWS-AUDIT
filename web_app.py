@@ -2222,6 +2222,14 @@ def baselines_page():
 # Khoi dong he thong Web.
 if __name__ == "__main__":
 
+    # Sua ten quyen bi loi font tren database da cai truoc day (chi dong co
+    # dau hieu loi ro rang). Loi o day khong duoc chan viec khoi dong web.
+    try:
+        from tools.repair_permission_text import auto_repair
+        auto_repair()
+    except Exception as error:
+        print(f"Bo qua kiem tra font ten quyen: {type(error).__name__}: {error}")
+
     initialize_scheduler()
 
     try:

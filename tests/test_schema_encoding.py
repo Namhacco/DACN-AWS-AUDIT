@@ -30,6 +30,16 @@ class SchemaEncodingTests(unittest.TestCase):
                 self.assertNotIn("Ã", text)
                 self.assertNotIn("á»", text)
 
+    def test_auto_repair_detects_only_broken_text(self):
+        broken = "Xem bÃ¡o cÃ¡o"
+        self.assertTrue(repair_permission_text.looks_broken(broken))
+        self.assertTrue(repair_permission_text.looks_broken("Cháº¡y kiá»ƒm toÃ¡n"))
+        # Ten dung, ke ca ten da doi co chu y, khong bi coi la loi.
+        for name, description in repair_permission_text.expected_rows().values():
+            self.assertFalse(repair_permission_text.looks_broken(name))
+            self.assertFalse(repair_permission_text.looks_broken(description))
+        self.assertFalse(repair_permission_text.looks_broken("Quyền tùy chỉnh"))
+
 
 if __name__ == "__main__":
     unittest.main()
