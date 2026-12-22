@@ -450,6 +450,7 @@
     }
 
     function resetActionFields() {
+        document.getElementById("ai-proposal-box").hidden = true;
         document.getElementById("action-fields").replaceChildren();
         renderActionFields();
     }
@@ -483,6 +484,86 @@
         }
     }
 
+    // ---------- AI đề xuất phương án (Subnet, Inbound/Outbound) ----------
+    // Chỉ là gợi ý hiển thị nút: backend tự kiểm tra lại quyền, Safety Check và phạm vi hỗ trợ.
+    const AI_FIXABLE = {
+        SUBNET_CREATE: ["SUBNET_SIZE", "SUBNET_OUTSIDE_VPC", "SUBNET_OVERLAP"],
+        SG_AUTHORIZE_INGRESS: ["PUBLIC_ALL_TRAFFIC", "PUBLIC_SENSITIVE_PORT", "PUBLIC_WIDE_PORT_RANGE", "PUBLIC_EXPOSURE", "PUBLIC_ICMP"],
+        SG_AUTHORIZE_EGRESS: ["PUBLIC_ALL_TRAFFIC", "PUBLIC_SENSITIVE_PORT", "PUBLIC_WIDE_PORT_RANGE", "PUBLIC_EXPOSURE", "PUBLIC_ICMP"]
+    };
+    let lastDraft = null;
+
+    function formParameters(action) {
+        const parameters = {};
+        for (const field of action.fields) {
+            const value = document.getElementById(`field-${field.name}`).value.trim();
+            if (value !== "") parameters[field.name] = value;
+        }
+        return parameters;
+    }
+
+    function showAiBox(action, parameters, safety) {
+        const box = document.getElementById("ai-proposal-box");
+        const fixable = AI_FIXABLE[action.code] || [];
+        const show = Boolean(safety && (safety.items || []).some((i) => fixable.includes(i.code)));
+        box.hidden = !show;
+        document.getElementById("ai-proposal-result").replaceChildren();
+        document.getElementById("ai-propose").disabled = false;
+        lastDraft = show ? { action_type: action.code, parameters } : null;
+    }
+
+    async function requestAiProposal() {
+        if (!lastDraft) return;
+        const button = document.getElementById("ai-propose");
+        const output = document.getElementById("ai-proposal-result");
+        button.disabled = true;
+        output.replaceChildren(el("p", { class: "note" }, "AI đang phân tích (thường 5–60 giây)..."));
+
+        try {
+            const response = await fetch("/api/proposals/draft", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(lastDraft)
+            });
+            const result = await response.json();
+            if (!response.ok || result.status !== "SUCCESS") {
+                output.replaceChildren(el("p", { class: "error-text" }, result.message || "AI chưa đề xuất được phương án."));
+                button.disabled = false;
+                return;
+            }
+            const item = result.data;
+            output.replaceChildren(
+                el("p", {}, el("strong", {}, `Phương án #${item.proposal_id}: `),
+                    `${item.original_parameters.cidr} → ${item.proposed_parameters.cidr}`),
+                el("p", { class: "note" }, item.explanation),
+                el("p", {}, result.message + " ", el("a", { href: "/changes#proposals" }, "Xem tại Trung tâm phê duyệt"))
+            );
+            toast(result.message);
+            window.SidebarBadges?.refresh();
+        } catch (error) {
+            output.replaceChildren(el("p", { class: "error-text" }, error.message));
+            button.disabled = false;
+        }
+    }
+
+    // ADMIN chọn "Tự sửa bằng tay" ở Trung tâm phê duyệt -> mở form với tham số gốc.
+    function applyPrefill() {
+        let data = null;
+        try { data = JSON.parse(sessionStorage.getItem("prefillChange") || "null"); } catch { data = null; }
+        sessionStorage.removeItem("prefillChange");
+        if (!data || !catalog.some((a) => a.code === data.action_type)) return;
+
+        document.getElementById("action-type").value = data.action_type;
+        resetActionFields();
+        for (const [name, val] of Object.entries(data.parameters || {})) setValue(name, val);
+        renderActionFields();
+        for (const [name, val] of Object.entries(data.parameters || {})) setValue(name, val);
+        document.getElementById("justification").value = data.note || "";
+        document.getElementById("change-form").scrollIntoView({ behavior: "smooth" });
+        toast("Đã mở form với tham số gốc để bạn tự sửa.");
+    }
+
     async function submitChange(event) {
         event.preventDefault();
         const errorBox = document.getElementById("change-error");
@@ -493,11 +574,8 @@
         const action = catalog.find((a) => a.code === document.getElementById("action-type").value);
         if (!action) return;
 
-        const parameters = {};
-        for (const field of action.fields) {
-            const value = document.getElementById(`field-${field.name}`).value.trim();
-            if (value !== "") parameters[field.name] = value;
-        }
+        const parameters = formParameters(action);
+        document.getElementById("ai-proposal-box").hidden = true;
 
         try {
             const response = await fetch("/api/changes", {
@@ -515,6 +593,7 @@
             if (!response.ok || result.status !== "SUCCESS") {
                 errorBox.textContent = result.message || "Không thể tạo yêu cầu.";
                 renderSafety(safetyList, result.details);
+                if (response.status === 422) showAiBox(action, parameters, result.details);
                 return;
             }
 
@@ -530,7 +609,8 @@
         document.getElementById("reload-inventory").addEventListener("click", loadInventory);
         document.getElementById("action-type").addEventListener("change", resetActionFields);
         document.getElementById("change-form").addEventListener("submit", submitChange);
-        loadInventory();
+        document.getElementById("ai-propose").addEventListener("click", requestAiProposal);
+        const inventoryLoaded = loadInventory();
         Admin.watchAudit(document.getElementById("audit-live"));
 
         // Tự đọc lại Live Inventory mỗi 60 giây (chỉ khi tab đang hiển thị và không đang nhập form).
@@ -542,7 +622,7 @@
             }
         }, 60000);
 
-        loadCatalog().catch((error) => {
+        loadCatalog().then(() => inventoryLoaded).then(applyPrefill).catch((error) => {
             document.getElementById("change-error").textContent = error.message;
         });
     });

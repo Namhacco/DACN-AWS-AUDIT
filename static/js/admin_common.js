@@ -173,6 +173,9 @@ const Admin = (() => {
         NACL_RULE_EXISTS: "NACL rule đã tồn tại",
         NACL_RULE_NOT_FOUND: "Không tìm thấy NACL rule",
         NACL_PUBLIC_SENSITIVE: "NACL mở cổng nhạy cảm ra Internet",
+        SUBNET_SIZE: "Kích thước subnet không hợp lệ",
+        SUBNET_OUTSIDE_VPC: "Subnet nằm ngoài dải VPC",
+        SUBNET_OVERLAP: "Subnet trùng dải với subnet khác",
         // Cảnh báo (WARN)
         STATE_UNVERIFIED: "Chưa xác minh được trạng thái AWS",
         HIGH_RISK: "Thay đổi rủi ro cao",

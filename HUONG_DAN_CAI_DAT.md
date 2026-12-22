@@ -144,7 +144,7 @@ sqlcmd -S $env:AUDIT_SQL_SERVER -E -C -Q "CREATE DATABASE AWS_Security_Audit"
 
 ### 4.4. Tạo toàn bộ bảng
 
-Script `database\schema\000_full_schema.sql` tạo đủ 15 bảng, ràng buộc, chỉ mục, trigger chống sửa nhật ký và dữ liệu danh mục (quyền, vai trò, tài khoản AWS của dự án). Script đã bao gồm các migration 001–005, **không cần chạy lại migration**.
+Script `database\schema\000_full_schema.sql` tạo đủ 16 bảng, ràng buộc, chỉ mục, trigger chống sửa nhật ký và dữ liệu danh mục (quyền, vai trò, tài khoản AWS của dự án). Script đã bao gồm các migration 001–006, **không cần chạy lại migration**.
 
 ```powershell
 sqlcmd -S $env:AUDIT_SQL_SERVER -E -C -d AWS_Security_Audit -b -f 65001 -i database\schema\000_full_schema.sql
@@ -289,10 +289,10 @@ git pull
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Nếu bản cập nhật có migration mới trong `database\migrations\` (số lớn hơn 005), chạy migration đó. Công cụ này tự sao lưu database trước khi đổi:
+Nếu bản cập nhật có migration mới trong `database\migrations\` mà database của bạn chưa chạy, chạy migration đó. Công cụ này tự sao lưu database trước khi đổi. Ví dụ, máy cài trước ngày 22/12/2026 cần chạy migration 006 (bảng phương án AI đề xuất):
 
 ```powershell
-.\.venv\Scripts\python.exe database\run_migration.py database\migrations\006_ten_migration.sql
+.\.venv\Scripts\python.exe database\run_migration.py database\migrations\006_change_proposals.sql
 ```
 
 ---

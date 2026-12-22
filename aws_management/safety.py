@@ -10,6 +10,8 @@ Trạng thái hiện tại được đọc bằng Audit identity (READ ONLY). N�
 Safety Check chạy lại ở bước tạo, phê duyệt và ngay trước khi thực thi.
 """
 
+import ipaddress
+
 from botocore.exceptions import BotoCoreError, ClientError
 
 from aws_management import actions as A
@@ -30,6 +32,9 @@ SENSITIVE_PORTS = {
 MAX_PUBLIC_PORT_SPAN = 10
 
 COSTLY_ACTIONS = {"NAT_CREATE", "EIP_ALLOCATE"}
+
+# AWS chỉ cho phép subnet IPv4 có kích thước từ /16 đến /28.
+SUBNET_PREFIX_RANGE = (16, 28)
 
 
 class StateUnavailable(Exception):
@@ -204,6 +209,74 @@ def _check_security_group_rule(report, action, params):
         report.warn("PUBLIC_EXPOSURE", f"Rule mở cổng {low}-{high} cho {cidr} (Internet).")
 
 
+def vpc_cidrs(vpc):
+    """Các dải IPv4 đang gắn với VPC (CIDR chính + CIDR phụ)."""
+    blocks = [
+        item.get("CidrBlock") for item in vpc.get("CidrBlockAssociationSet", [])
+        if item.get("CidrBlock")
+        and (item.get("CidrBlockState") or {}).get("State", "associated") == "associated"
+    ]
+    if not blocks and vpc.get("CidrBlock"):
+        blocks = [vpc["CidrBlock"]]
+    return [ipaddress.ip_network(block) for block in dict.fromkeys(blocks)]
+
+
+def subnet_cidr_problems(cidr, vpc_blocks, existing):
+    """Lý do CIDR subnet không hợp lệ trong VPC: list (code, message). Rỗng = hợp lệ.
+
+    existing: list (subnet_id, cidr) các subnet đang có trong VPC.
+    """
+    network = ipaddress.ip_network(cidr)
+    problems = []
+    low, high = SUBNET_PREFIX_RANGE
+
+    if not low <= network.prefixlen <= high:
+        problems.append((
+            "SUBNET_SIZE",
+            f"Subnet /{network.prefixlen} không hợp lệ: AWS chỉ cho phép từ /{low} đến /{high}."
+        ))
+
+    if vpc_blocks and not any(network.subnet_of(block) for block in vpc_blocks):
+        problems.append((
+            "SUBNET_OUTSIDE_VPC",
+            f"CIDR {cidr} nằm ngoài dải của VPC ({', '.join(map(str, vpc_blocks))})."
+        ))
+
+    for subnet_id, other in existing:
+        if other and network.overlaps(ipaddress.ip_network(other)):
+            problems.append((
+                "SUBNET_OVERLAP",
+                f"CIDR {cidr} trùng/chồng lên subnet {subnet_id} ({other})."
+            ))
+
+    return problems
+
+
+def existing_subnets(reader, vpc_id):
+    return [
+        (item.get("SubnetId"), item.get("CidrBlock"))
+        for item in reader.filtered("describe_subnets", "Subnets", "vpc-id", vpc_id)
+    ]
+
+
+def _check_subnet_cidr(report, reader, action, params):
+    if action.code != "SUBNET_CREATE":
+        return
+
+    vpc = reader.get("vpc", params["vpc_id"]) if reader is not None else None
+
+    if vpc is None:
+        # Không có trạng thái VPC (không đọc được / không tồn tại): vẫn kiểm tra kích thước.
+        problems = subnet_cidr_problems(params["cidr"], [], [])
+    else:
+        problems = subnet_cidr_problems(
+            params["cidr"], vpc_cidrs(vpc), existing_subnets(reader, params["vpc_id"])
+        )
+
+    for code, message in problems:
+        report.block(code, message)
+
+
 def _rule_matches(entry, params):
     if entry.get("IpProtocol") != params["protocol"]:
         return False
@@ -319,11 +392,13 @@ def run_safety_check(action, params, *, source="MANUAL", reader=None, requester_
     _check_security_group_rule(report, action, params)
 
     if reader is None:
+        _check_subnet_cidr(report, None, action, params)
         report.warn("STATE_UNVERIFIED", "Không đọc được trạng thái hiện tại của AWS.")
     else:
         try:
             _check_existence(report, reader, action, params)
             _same_vpc(report, reader, params)
+            _check_subnet_cidr(report, reader, action, params)
             _check_protected(report, reader, action, params)
         except StateUnavailable as error:
             report.warn(

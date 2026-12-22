@@ -23,6 +23,16 @@
     };
 
     let current = null;
+    let currentProposal = null;
+
+    const PROPOSAL_LABELS = {
+        PROPOSED: ["Chờ xem xét", "badge-warning"],
+        ACCEPTED: ["Đã duyệt", "badge-success"],
+        REJECTED: ["Cần phương án khác", "badge-danger"],
+        MANUAL: ["Tự sửa bằng tay", ""]
+    };
+    // Hành động AI có thể đề xuất phương án (backend kiểm tra lại).
+    const AI_PROPOSAL_ACTIONS = ["SUBNET_CREATE", "SG_AUTHORIZE_INGRESS", "SG_AUTHORIZE_EGRESS"];
 
     function statusBadge(status) {
         const [label, cls] = STATUS_LABELS[status] || [status, ""];
@@ -70,6 +80,167 @@
         } catch (error) {
             document.getElementById("changes-error").textContent = error.message;
         }
+    }
+
+    // ---------- Phương án AI ----------
+
+    function proposalBadge(status) {
+        const [label, cls] = PROPOSAL_LABELS[status] || [status, ""];
+        return el("span", { class: `status-badge ${cls}` }, label);
+    }
+
+    function cidrChange(item) {
+        return `${item.original_parameters.cidr || "?"} → ${item.proposed_parameters.cidr || "?"}`;
+    }
+
+    async function loadProposals() {
+        const status = document.getElementById("filter-proposal").value;
+        const body = document.getElementById("proposals-body");
+        const errorBox = document.getElementById("proposals-error");
+        try {
+            const result = await api(`/api/proposals${status ? `?status=${encodeURIComponent(status)}` : ""}`);
+            body.replaceChildren();
+            for (const item of result.data) {
+                body.append(el("tr", {},
+                    el("td", {}, item.proposal_id),
+                    el("td", {}, item.action_label),
+                    el("td", {}, cidrChange(item)),
+                    el("td", {}, `${item.attempt}/${item.max_attempts}`),
+                    el("td", {}, item.requested_by_name),
+                    el("td", {}, formatTime(item.requested_at)),
+                    el("td", {}, proposalBadge(item.status)),
+                    el("td", {}, el("button", { type: "button", class: "btn-secondary", onclick: () => showProposal(item.proposal_id).catch((error) => {
+                        errorBox.textContent = error.message;
+                    }) }, "Xem"))
+                ));
+            }
+            if (!result.data.length) {
+                body.append(el("tr", {}, el("td", { colspan: 8 }, "Không có phương án nào.")));
+            }
+            errorBox.textContent = "";
+        } catch (error) {
+            errorBox.textContent = error.message;
+        }
+    }
+
+    function renderProposalAck(codes) {
+        const container = document.getElementById("proposal-ack");
+        container.replaceChildren();
+        for (const code of codes) {
+            container.append(el("label", { class: "checkbox-label" },
+                el("input", { type: "checkbox", class: "proposal-ack", value: code }),
+                `Tôi đã đọc và chấp nhận cảnh báo: ${Admin.safetyLabel(code)}`));
+        }
+    }
+
+    async function proposalAction(url, body, busyText) {
+        const errorBox = document.getElementById("proposal-error");
+        const buttons = document.querySelectorAll("#proposal-actions button");
+        errorBox.textContent = busyText || "";
+        buttons.forEach((b) => { b.disabled = true; });
+        try {
+            const { ok, result } = await postJson(url, body);
+            if (!ok) {
+                errorBox.textContent = result.message || "Thao tác thất bại.";
+                if (result.details && result.details.missing) {
+                    const existing = [...document.querySelectorAll(".proposal-ack")].map((i) => i.value);
+                    renderProposalAck([...new Set([...existing, ...result.details.missing])]);
+                }
+                return null;
+            }
+            errorBox.textContent = "";
+            toast(result.message || "Đã xử lý.");
+            window.SidebarBadges?.refresh();
+            await Promise.all([loadProposals(), loadList()]);
+            return result.data;
+        } finally {
+            buttons.forEach((b) => { b.disabled = false; });
+        }
+    }
+
+    async function showProposal(proposalId) {
+        const panel = document.getElementById("proposal-detail");
+        document.getElementById("proposal-error").textContent = "";
+        const result = await api(`/api/proposals/${proposalId}`);
+        const item = currentProposal = result.data;
+        panel.hidden = false;
+
+        document.getElementById("proposal-title").textContent =
+            `Phương án AI #${item.proposal_id}: ${item.action_label} (lần ${item.attempt}/${item.max_attempts})`;
+        document.getElementById("proposal-info").replaceChildren(
+            el("li", {}, "Trạng thái: ", proposalBadge(item.status)),
+            el("li", {}, `Người nhờ AI: ${item.requested_by_name} lúc ${formatTime(item.requested_at)}`),
+            el("li", {}, item.original_request_id ? `Thay cho yêu cầu #${item.original_request_id}` : "Từ yêu cầu bị Safety Check chặn (chưa tạo)"),
+            el("li", {}, `Model: ${item.ai_model}`),
+            item.feedback ? el("li", {}, `Ý kiến ADMIN cho lần này: ${item.feedback}`) : "",
+            item.reviewed_by_name ? el("li", {}, `Xem xét: ${item.reviewed_by_name} ${formatTime(item.reviewed_at)} – ${item.review_comment || ""}`) : ""
+        );
+        document.getElementById("proposal-original").textContent = JSON.stringify(item.original_parameters, null, 2);
+        const problems = document.getElementById("proposal-problems");
+        problems.replaceChildren(...item.original_safety.items.filter((i) => i.level !== "INFO").map((i) => Admin.safetyItem(i)));
+        document.getElementById("proposal-params").textContent = JSON.stringify(item.proposed_parameters, null, 2);
+        document.getElementById("proposal-explanation").textContent = item.explanation;
+        const safetyList = document.getElementById("proposal-safety");
+        safetyList.replaceChildren(el("li", {}, `Safety Check phương án: ${Admin.levelLabel(item.proposal_safety.result)}`),
+            ...item.proposal_safety.items.map((i) => Admin.safetyItem(i)));
+
+        document.getElementById("proposal-history").replaceChildren(...item.history.map((h) => el("li", {},
+            el("strong", {}, `Lần ${h.attempt}: ${h.proposed_parameters.cidr || ""} `), proposalBadge(h.status),
+            h.review_comment ? ` – ${h.reviewed_by_name || ""}: ${h.review_comment}` : "")));
+
+        const form = document.getElementById("proposal-form");
+        const actions = document.getElementById("proposal-actions");
+        actions.replaceChildren();
+        form.hidden = true;
+
+        if (isAdmin && item.status === "PROPOSED") {
+            form.hidden = false;
+            document.getElementById("proposal-comment").value = "";
+            const codes = item.proposal_safety.items.filter((i) => i.level === "WARN").map((i) => i.code);
+            renderProposalAck([...new Set([...codes, "SELF_APPROVAL"])]);
+            const comment = () => document.getElementById("proposal-comment").value;
+            const lastAttempt = item.attempt >= item.max_attempts;
+
+            actions.append(
+                actionButton("Duyệt phương án", "btn-primary", async () => {
+                    const data = await proposalAction(`/api/proposals/${item.proposal_id}/accept`, {
+                        comment: comment(),
+                        acknowledged_warnings: [...document.querySelectorAll(".proposal-ack:checked")].map((i) => i.value)
+                    }, "Đang tạo và phê duyệt yêu cầu...");
+                    if (data) {
+                        document.getElementById("proposal-detail").hidden = true;
+                        await showDetail(data.request.request_id);
+                    }
+                }),
+                el("button", {
+                    type: "button", class: "btn-secondary", disabled: lastAttempt,
+                    title: lastAttempt ? "Đã đề xuất đủ số lần; hãy tự sửa bằng tay." : "",
+                    onclick: async () => {
+                        const data = await proposalAction(`/api/proposals/${item.proposal_id}/retry`,
+                            { reason: comment() }, "AI đang đề xuất phương án khác (thường 5–60 giây)...");
+                        if (data) await showProposal(data.proposal_id);
+                    }
+                }, "Yêu cầu phương án khác"),
+                actionButton("Tự sửa bằng tay", "btn-secondary", async () => {
+                    const data = await proposalAction(`/api/proposals/${item.proposal_id}/manual`, { comment: comment() });
+                    if (data) {
+                        sessionStorage.setItem("prefillChange", JSON.stringify({
+                            action_type: data.action_type,
+                            parameters: data.original_parameters,
+                            note: `Tự sửa thay cho phương án AI #${data.proposal_id}: `
+                        }));
+                        window.location.href = "/infrastructure";
+                    }
+                })
+            );
+        }
+
+        if (item.result_request_id) {
+            actions.append(actionButton(`Xem yêu cầu #${item.result_request_id}`, "btn-secondary",
+                () => showDetail(item.result_request_id)));
+        }
+
+        panel.scrollIntoView({ behavior: "smooth" });
     }
 
     async function loadAlerts() {
@@ -192,6 +363,21 @@
             );
         }
 
+        if (canReview && AI_PROPOSAL_ACTIONS.includes(current.action_type)) {
+            actions.append(actionButton("Nhờ AI đề xuất phương án", "btn-secondary", async () => {
+                const errorBox = document.getElementById("detail-error");
+                errorBox.textContent = "AI đang phân tích (thường 5–60 giây)...";
+                const { ok, result } = await postJson(`/api/changes/${current.request_id}/propose`, {});
+                errorBox.textContent = ok ? "" : (result.message || "AI chưa đề xuất được phương án.");
+                if (ok) {
+                    toast(result.message);
+                    window.SidebarBadges?.refresh();
+                    await loadProposals();
+                    await showProposal(result.data.proposal_id);
+                }
+            }));
+        }
+
         if (isAdmin && current.status === "APPROVED") {
             reviewForm.hidden = false;
             renderAckList([]);
@@ -231,8 +417,16 @@
         document.getElementById("close-detail").addEventListener("click", () => {
             document.getElementById("change-detail").hidden = true;
         });
+        document.getElementById("filter-proposal").addEventListener("change", loadProposals);
+        document.getElementById("close-proposal").addEventListener("click", () => {
+            document.getElementById("proposal-detail").hidden = true;
+        });
+        if (!isAdmin) document.getElementById("filter-proposal").value = "";
         loadList();
         loadAlerts();
+        loadProposals().then(() => {
+            if (window.location.hash === "#proposals") document.getElementById("proposals").scrollIntoView();
+        });
         Admin.watchAudit(document.getElementById("audit-live"));
 
         // Gần thời gian thực: làm mới danh sách mỗi 20 giây khi tab đang hiển thị.
@@ -240,6 +434,7 @@
             if (!document.hidden) {
                 loadList();
                 loadAlerts();
+                loadProposals();
             }
         }, 20000);
     });

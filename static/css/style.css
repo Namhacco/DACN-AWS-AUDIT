@@ -2477,6 +2477,21 @@ dialog.modal {
 }
 
 /* Lich su kiem toan: bang gon, moi dong 1 hang, vua 1 man hinh */
+.ai-proposal-box {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border: 1px dashed var(--blue-600, #2563eb);
+    border-radius: 8px;
+}
+
+.ai-explanation {
+    white-space: pre-line;
+    line-height: 1.6;
+    padding: 10px 12px;
+    border-left: 3px solid var(--blue-600, #2563eb);
+    background: rgba(37, 99, 235, 0.06);
+}
+
 .history-compact th,
 .history-compact td {
     white-space: nowrap;

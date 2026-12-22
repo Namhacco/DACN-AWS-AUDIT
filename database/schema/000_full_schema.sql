@@ -1,6 +1,6 @@
 ﻿/*
   Luoc do day du cua database AWS_Security_Audit (tu dong xuat bang tools/export_schema.py).
-  Ngay xuat: 2026-12-20. Da bao gom migration 001-005.
+  Ngay xuat: 2026-12-22. Da bao gom migration 001-006.
   Chi co cau truc va du lieu danh muc; KHONG co tai khoan, mat khau hay ket qua kiem toan.
   Chay tren database RONG: sqlcmd -S <server> -E -C -d AWS_Security_Audit -b -f 65001 -i 000_full_schema.sql
 */
@@ -83,6 +83,34 @@ CREATE TABLE [dbo].[AwsAccounts] (
     [DefaultRegion] varchar(30) NULL,
     [IsActive] bit NOT NULL,
     [CreatedAt] datetimeoffset(7) NOT NULL
+);
+GO
+
+IF OBJECT_ID(N'dbo.ChangeProposals', N'U') IS NULL
+CREATE TABLE [dbo].[ChangeProposals] (
+    [ProposalID] int IDENTITY(1,1) NOT NULL,
+    [CaseUid] uniqueidentifier NOT NULL,
+    [Attempt] tinyint NOT NULL,
+    [ActionType] varchar(50) NOT NULL,
+    [AccountID] char(12) NOT NULL,
+    [Region] varchar(30) NOT NULL,
+    [OriginalRequestID] int NULL,
+    [OriginalParameters] nvarchar(MAX) NOT NULL,
+    [OriginalSafety] nvarchar(MAX) NOT NULL,
+    [ProposedParameters] nvarchar(MAX) NOT NULL,
+    [ProposedSha256] char(64) NOT NULL,
+    [ProposalSafety] nvarchar(MAX) NOT NULL,
+    [Explanation] nvarchar(2000) NOT NULL,
+    [Feedback] nvarchar(1000) NULL,
+    [AiModel] varchar(50) NOT NULL,
+    [PromptSha256] char(64) NOT NULL,
+    [Status] varchar(20) NOT NULL,
+    [RequestedBy] int NOT NULL,
+    [RequestedAtUtc] datetime2(6) NOT NULL,
+    [ReviewedBy] int NULL,
+    [ReviewedAtUtc] datetime2(6) NULL,
+    [ReviewComment] nvarchar(1000) NULL,
+    [ResultRequestID] int NULL
 );
 GO
 
@@ -281,6 +309,20 @@ ALTER TABLE [dbo].[AwsAccounts] ADD CONSTRAINT [DF_AwsAccounts_CreatedAt] DEFAUL
 ALTER TABLE [dbo].[AwsAccounts] ADD CONSTRAINT [CK_AwsAccounts_ID] CHECK (NOT [AccountID] like '%[^0-9]%');
 GO
 
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [PK_ChangeProposals] PRIMARY KEY CLUSTERED ([ProposalID]);
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [UQ_ChangeProposals_Case_Attempt] UNIQUE NONCLUSTERED ([CaseUid], [Attempt]);
+CREATE NONCLUSTERED INDEX [IX_ChangeProposals_Status] ON [dbo].[ChangeProposals] ([Status], [ProposalID] DESC);
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [DF_ChangeProposals_RequestedAt] DEFAULT (sysutcdatetime()) FOR [RequestedAtUtc];
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [CK_ChangeProposals_Accepted] CHECK ([Status]<>'ACCEPTED' OR [ResultRequestID] IS NOT NULL);
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [CK_ChangeProposals_Attempt] CHECK ([Attempt]>=(1) AND [Attempt]<=(3));
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [CK_ChangeProposals_OriginalJson] CHECK (isjson([OriginalParameters])=(1));
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [CK_ChangeProposals_OriginalSafetyJson] CHECK (isjson([OriginalSafety])=(1));
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [CK_ChangeProposals_ProposalSafetyJson] CHECK (isjson([ProposalSafety])=(1));
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [CK_ChangeProposals_ProposedJson] CHECK (isjson([ProposedParameters])=(1));
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [CK_ChangeProposals_Reviewed] CHECK ([Status]='PROPOSED' OR [ReviewedBy] IS NOT NULL AND [ReviewedAtUtc] IS NOT NULL AND [ReviewComment] IS NOT NULL);
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [CK_ChangeProposals_Status] CHECK ([Status]='MANUAL' OR [Status]='REJECTED' OR [Status]='ACCEPTED' OR [Status]='PROPOSED');
+GO
+
 ALTER TABLE [dbo].[ChangeRequests] ADD CONSTRAINT [PK_ChangeRequests] PRIMARY KEY CLUSTERED ([RequestID]);
 ALTER TABLE [dbo].[ChangeRequests] ADD CONSTRAINT [UQ_ChangeRequests_Uid] UNIQUE NONCLUSTERED ([RequestUid]);
 CREATE NONCLUSTERED INDEX [IX_ChangeRequests_Status] ON [dbo].[ChangeRequests] ([Status], [RequestedAtUtc] DESC);
@@ -366,6 +408,13 @@ ALTER TABLE [dbo].[AIAnalyses] ADD CONSTRAINT [FK_AIAnalyses_Findings] FOREIGN K
 GO
 
 ALTER TABLE [dbo].[AuditFindings] ADD CONSTRAINT [FK_Findings_SecurityGroups] FOREIGN KEY ([RunID], [GroupID]) REFERENCES [dbo].[SecurityGroups] ([RunID], [GroupID]);
+GO
+
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [FK_ChangeProposals_Account] FOREIGN KEY ([AccountID]) REFERENCES [dbo].[AwsAccounts] ([AccountID]);
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [FK_ChangeProposals_OriginalRequest] FOREIGN KEY ([OriginalRequestID]) REFERENCES [dbo].[ChangeRequests] ([RequestID]);
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [FK_ChangeProposals_RequestedBy] FOREIGN KEY ([RequestedBy]) REFERENCES [dbo].[Users] ([UserID]);
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [FK_ChangeProposals_ResultRequest] FOREIGN KEY ([ResultRequestID]) REFERENCES [dbo].[ChangeRequests] ([RequestID]);
+ALTER TABLE [dbo].[ChangeProposals] ADD CONSTRAINT [FK_ChangeProposals_ReviewedBy] FOREIGN KEY ([ReviewedBy]) REFERENCES [dbo].[Users] ([UserID]);
 GO
 
 ALTER TABLE [dbo].[ChangeRequests] ADD CONSTRAINT [FK_ChangeRequests_Account] FOREIGN KEY ([AccountID]) REFERENCES [dbo].[AwsAccounts] ([AccountID]);

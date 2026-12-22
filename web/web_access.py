@@ -139,6 +139,14 @@ ENDPOINT_POLICY = {
     "changes.approve_api": ADMIN,
     "changes.reject_api": ADMIN,
     "changes.alerts_api": ADMIN,
+    # Phương án AI: ai tạo được yêu cầu thì nhờ AI được; chỉ ADMIN xem xét/duyệt.
+    "changes.proposals_api": ALL_ROLES,
+    "changes.proposal_detail_api": ALL_ROLES,
+    "changes.proposal_draft_api": ALL_ROLES,
+    "changes.proposal_for_request_api": ADMIN,
+    "changes.proposal_retry_api": ADMIN,
+    "changes.proposal_accept_api": ADMIN,
+    "changes.proposal_manual_api": ADMIN,
 }
 
 # Quyen chuc nang bat buoc (ngoai Role) cho tung endpoint.

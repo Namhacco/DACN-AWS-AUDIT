@@ -83,6 +83,15 @@
 
                     <p class="error-text" id="change-error" role="alert"></p>
                     <ul class="feature-list" id="change-safety"></ul>
+
+                    <div class="ai-proposal-box" id="ai-proposal-box" hidden>
+                        <p class="note">
+                            AI có thể đề xuất CIDR an toàn thay thế (chỉ chọn trong các phương án hệ thống đã kiểm tra).
+                            Phương án được gửi ADMIN xem xét; AI không tự thay đổi AWS.
+                        </p>
+                        <button type="button" class="btn-secondary" id="ai-propose">Nhờ AI đề xuất phương án</button>
+                        <div id="ai-proposal-result" role="status"></div>
+                    </div>
                 </form>
             </div>
 

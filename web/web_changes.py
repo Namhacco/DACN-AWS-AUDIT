@@ -16,6 +16,7 @@ from aws_management import aws_session
 from aws_management import config as aws_config
 from aws_management import execution_engine as engine
 from aws_management import inventory
+from aws_management import proposals
 from database.database import get_connection
 
 from web import web_audit_runner
@@ -115,7 +116,10 @@ def list_api():
 @handle
 def count_api():
     """So yeu cau cho nguoi dung hien tai xu ly (badge tren menu)."""
-    return success({"count": engine.action_needed_count(current_user())})
+    user = current_user()
+    return success({
+        "count": engine.action_needed_count(user) + proposals.pending_count(user)
+    })
 
 
 @changes_bp.route("/api/changes", methods=["POST"])
@@ -179,6 +183,64 @@ def execute_api(request_id):
     elif item["reaudit"] == "QUEUED":
         message += " Đã xếp hàng kiểm toán lại (đang có phiên kiểm toán khác chạy)."
     return success(item, message)
+
+
+# ==================================================
+# PHƯƠNG ÁN SỬA DO AI ĐỀ XUẤT (Subnet, Inbound/Outbound)
+# ==================================================
+
+@changes_bp.route("/api/proposals")
+@handle
+def proposals_api():
+    return success(proposals.list_proposals(current_user(), request.args.get("status") or None))
+
+
+@changes_bp.route("/api/proposals/<int:proposal_id>")
+@handle
+def proposal_detail_api(proposal_id):
+    return success(proposals.get_proposal(proposal_id, current_user()))
+
+
+@changes_bp.route("/api/proposals/draft", methods=["POST"])
+@handle
+def proposal_draft_api():
+    body = payload()
+    item = proposals.propose_for_draft(
+        current_user(), g.permissions, body.get("action_type"), body.get("parameters")
+    )
+    return success(item, f"AI đã đề xuất phương án #{item['proposal_id']}, chờ ADMIN xem xét.", 201)
+
+
+@changes_bp.route("/api/changes/<int:request_id>/propose", methods=["POST"])
+@handle
+def proposal_for_request_api(request_id):
+    item = proposals.propose_for_request(request_id, current_user())
+    return success(item, f"AI đã đề xuất phương án #{item['proposal_id']}.", 201)
+
+
+@changes_bp.route("/api/proposals/<int:proposal_id>/retry", methods=["POST"])
+@handle
+def proposal_retry_api(proposal_id):
+    item = proposals.retry(proposal_id, current_user(), payload().get("reason"))
+    return success(item, f"AI đã đề xuất phương án mới (lần {item['attempt']}/{item['max_attempts']}).", 201)
+
+
+@changes_bp.route("/api/proposals/<int:proposal_id>/accept", methods=["POST"])
+@handle
+def proposal_accept_api(proposal_id):
+    body = payload()
+    result = proposals.accept(
+        proposal_id, current_user(), g.permissions,
+        body.get("comment"), body.get("acknowledged_warnings", [])
+    )
+    return success(result, result["message"])
+
+
+@changes_bp.route("/api/proposals/<int:proposal_id>/manual", methods=["POST"])
+@handle
+def proposal_manual_api(proposal_id):
+    item = proposals.close_manual(proposal_id, current_user(), payload().get("comment"))
+    return success(item, "Đã đóng phương án; hãy tự sửa yêu cầu bằng tay.")
 
 
 # Trạng thái mà AWS có thể đã thay đổi -> cần kiểm toán lại.

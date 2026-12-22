@@ -77,6 +77,76 @@
                 <p class="error-text" id="changes-error" role="alert"></p>
             </div>
 
+            <div class="panel" id="proposals">
+                <div class="section-header">
+                    <h3>Phương án AI đề xuất</h3>
+                    <select id="filter-proposal" aria-label="Lọc phương án theo trạng thái">
+                        <option value="PROPOSED">Chờ xem xét</option>
+                        <option value="">Tất cả</option>
+                        <option value="ACCEPTED">Đã duyệt</option>
+                        <option value="REJECTED">Cần phương án khác</option>
+                        <option value="MANUAL">Tự sửa bằng tay</option>
+                    </select>
+                </div>
+                <p class="note">
+                    AI chỉ chọn trong các CIDR an toàn hệ thống đã tính sẵn và giải thích lý do.
+                    {{ 'Duyệt phương án sẽ tạo và phê duyệt yêu cầu mới; thực thi trên AWS vẫn là bước riêng.' if is_admin else 'ADMIN sẽ xem xét phương án AI đề xuất cho yêu cầu của bạn.' }}
+                </p>
+                <div class="table-wrapper">
+                    <table class="resource-table history-compact">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Hành động</th>
+                                <th>Gốc → Đề xuất</th>
+                                <th>Lần</th>
+                                <th>Người nhờ AI</th>
+                                <th>Thời gian</th>
+                                <th>Trạng thái</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="proposals-body"></tbody>
+                    </table>
+                </div>
+                <p class="error-text" id="proposals-error" role="alert"></p>
+            </div>
+
+            <div class="panel" id="proposal-detail" hidden>
+                <div class="section-header">
+                    <h3 id="proposal-title">Phương án AI</h3>
+                    <button type="button" id="close-proposal" class="btn-secondary">Đóng</button>
+                </div>
+
+                <div class="panels">
+                    <div>
+                        <h4 class="sub-heading">Yêu cầu gốc và vấn đề</h4>
+                        <ul class="feature-list" id="proposal-info"></ul>
+                        <pre class="json-box" id="proposal-original"></pre>
+                        <ul class="feature-list" id="proposal-problems"></ul>
+                    </div>
+                    <div>
+                        <h4 class="sub-heading">Phương án AI đề xuất</h4>
+                        <pre class="json-box" id="proposal-params"></pre>
+                        <p class="ai-explanation" id="proposal-explanation"></p>
+                        <ul class="feature-list" id="proposal-safety"></ul>
+                    </div>
+                </div>
+
+                <h4 class="sub-heading">Các lần đề xuất</h4>
+                <ul class="activity-list" id="proposal-history"></ul>
+
+                <form id="proposal-form" class="admin-form" hidden>
+                    <div id="proposal-ack"></div>
+                    <label>Ghi chú duyệt / lý do cần phương án khác (bắt buộc)
+                        <textarea id="proposal-comment" rows="2" minlength="5" maxlength="1000"></textarea>
+                    </label>
+                </form>
+
+                <div class="form-actions" id="proposal-actions"></div>
+                <p class="error-text" id="proposal-error" role="alert"></p>
+            </div>
+
             <div class="panel" id="change-detail" hidden>
                 <div class="section-header">
                     <h3 id="detail-title">Chi tiết yêu cầu</h3>
