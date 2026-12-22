@@ -27,7 +27,9 @@ from aws_management import safety
 from web import web_access
 from web.web_permissions import EffectivePermissions
 
-from test_execution_engine import FakeReader, employee_perms, sg_state
+from botocore.stub import ANY, Stubber
+
+from test_execution_engine import FakeReader, client_error, ec2_client, employee_perms, sg_state
 from test_phase2_admin import SharedConnection
 
 
@@ -56,9 +58,15 @@ def fake_ai(choice=0):
     """AI giả: chọn phương án thứ `choice` và giải thích có nêu đúng CIDR."""
     def generate(case):
         option = case["options"][min(choice, len(case["options"]) - 1)]
+        sections = {
+            "cause": "Yêu cầu gốc bị Safety Check chặn.",
+            "solution": f"Dùng {option['key']} để nằm trong VPC và không trùng.",
+            "impact": "ADMIN kiểm tra lại tài nguyên liên quan.",
+        }
         return {
             "option_index": case["options"].index(option),
-            "explanation": f"Yêu cầu gốc không hợp lệ. Dùng {option['key']} để nằm trong VPC và không trùng.",
+            "sections": sections,
+            "explanation": ai.compose(sections),
             "model": ai.MODEL, "prompt_sha256": "0" * 64, "seed": 42,
         }
     return generate
@@ -161,7 +169,9 @@ class AiOutputTests(unittest.TestCase):
         self.prompt = ai.build_prompt(self.case)
 
     def errors(self, option, text):
-        return ai.validate_output({"option": option, "explanation": text}, self.case, self.prompt)
+        output = {"option": option, "cause": "Yêu cầu gốc bị Safety Check chặn.", "solution": text,
+                  "impact": "ADMIN kiểm tra lại tài nguyên liên quan."}
+        return ai.validate_output(output, self.case, self.prompt)
 
     def test_20_valid_output(self):
         self.assertEqual(self.errors(2, "CIDR 10.99.0.0/24 nằm ngoài VPC 10.0.0.0/16. Chọn 10.0.2.0/24 vì còn trống."), [])
@@ -174,7 +184,8 @@ class AiOutputTests(unittest.TestCase):
 
     def test_23_explanation_must_match_chosen_option(self):
         self.assertTrue(self.errors(2, "Chọn 10.0.0.0/24 trong VPC 10.0.0.0/16 vì không trùng subnet nào cả."))
-        self.assertEqual(self.errors(2, "CIDR gốc nằm ngoài VPC; phương án đã chọn nằm trong VPC và còn trống."), [])
+        # Mục 'Phương án cụ thể' bắt buộc ghi đúng CIDR đã chọn.
+        self.assertTrue(self.errors(2, "CIDR gốc nằm ngoài VPC; phương án đã chọn nằm trong VPC và còn trống."))
 
     def test_24_commands_rejected(self):
         self.assertTrue(self.errors(2, "Chọn 10.0.2.0/24. Chạy aws ec2 create-subnet --cidr-block 10.0.2.0/24"))
@@ -184,17 +195,214 @@ class AiOutputTests(unittest.TestCase):
 
         def bad(prompt, seed):
             calls.append(prompt)
-            return {"option": 9, "explanation": "x"}
+            return {"option": 9, "cause": "x", "solution": "x", "impact": "x"}
 
         with self.assertRaises(ai.ProposalAIError):
             ai.generate(self.case, call=bad)
         self.assertEqual(len(calls), len(ai.SEEDS))
         self.assertIn("Câu trả lời trước bị loại vì", calls[1])   # lần sau AI được biết lỗi để sửa
 
-        good = lambda prompt, seed: {"option": 1, "explanation": "Ngoài VPC 10.0.0.0/16, chọn 10.0.0.0/24 còn trống."}
+        good = lambda prompt, seed: {"option": 1, "cause": "CIDR 10.99.0.0/24 nằm ngoài VPC 10.0.0.0/16.",
+                                     "solution": "Tạo subnet 10.0.0.0/24 còn trống trong VPC.",
+                                     "impact": "Subnet mới chưa có route table riêng."}
         result = ai.generate(self.case, call=good)
         self.assertEqual(result["option_index"], 0)
+        self.assertEqual(result["sections"]["solution"], "Tạo subnet 10.0.0.0/24 còn trống trong VPC.")
+        self.assertTrue(result["explanation"].startswith("Nguyên nhân: CIDR 10.99.0.0/24"))
         self.assertEqual(len(result["prompt_sha256"]), 64)
+
+
+# ==================================================
+# C2. TỪNG LUẬT PA (đúng đồ án, đúng mô hình mạng)
+# ==================================================
+
+def real_case(code, params, feedback=None):
+    action = A.get_action(code)
+    params = A.validate_params(action, dict(params))
+    reader = make_reader()
+    report = safety.run_safety_check(action, params, reader=reader)
+    case = proposals.build_case(action, params, report, reader, feedback=feedback)
+    return case, ai.build_prompt(case)
+
+
+def option_no(case, cidr):
+    return next(i for i, o in enumerate(case["options"], 1) if o["key"] == cidr)
+
+
+CAUSE = "Yêu cầu gốc bị Safety Check chặn vì không hợp lệ hoặc không an toàn."
+IMPACT = "ADMIN cần kiểm tra lại các tài nguyên liên quan sau khi áp dụng."
+
+
+class PaRuleTests(unittest.TestCase):
+
+    def codes(self, case, prompt, option, text, cause=CAUSE, impact=IMPACT):
+        output = {"option": option, "cause": cause, "solution": text, "impact": impact}
+        return {e[1:6] for e in ai.validate_output(output, case, prompt)}
+
+    def setUp(self):
+        self.subnet, self.subnet_prompt = real_case("SUBNET_CREATE", SUBNET_BAD)
+        self.inbound, self.inbound_prompt = real_case("SG_AUTHORIZE_INGRESS", MYSQL_PUBLIC)
+        self.outbound, self.outbound_prompt = real_case("SG_AUTHORIZE_EGRESS", dict(MYSQL_PUBLIC, protocol="-1"))
+
+    def sub(self, text, cidr="10.0.0.0/24", **sections):
+        return self.codes(self.subnet, self.subnet_prompt, option_no(self.subnet, cidr), text, **sections)
+
+    def inb(self, text, cidr="10.0.0.0/16", **sections):
+        return self.codes(self.inbound, self.inbound_prompt, option_no(self.inbound, cidr), text, **sections)
+
+    def outb(self, text, cidr="10.0.0.0/16", **sections):
+        return self.codes(self.outbound, self.outbound_prompt, option_no(self.outbound, cidr), text, **sections)
+
+    def test_pa01_schema(self):
+        self.assertEqual({e[1:6] for e in ai.validate_output([], self.subnet, self.subnet_prompt)}, {"PA-01"})
+        self.assertEqual({e[1:6] for e in ai.validate_output({"option": 1}, self.subnet, self.subnet_prompt)}, {"PA-01"})
+        # Thiếu một mục (impact) cũng là sai mẫu.
+        partial = {"option": 1, "cause": CAUSE, "explanation": "x" * 60}
+        self.assertEqual({e[1:6] for e in ai.validate_output(partial, self.subnet, self.subnet_prompt)}, {"PA-01"})
+
+    def test_pa03_each_section_length(self):
+        good = "CIDR 10.99.0.0/24 nằm ngoài VPC 10.0.0.0/16, chọn 10.0.0.0/24 còn trống trong VPC."
+        self.assertEqual(self.sub(good, cause="Sai."), {"PA-03"})
+        self.assertEqual(self.sub(good, impact="Không."), {"PA-03"})
+        self.assertEqual(self.sub(good), set())
+
+    def test_rules_apply_to_every_section(self):
+        good = "Chỉ mở TCP cổng 3306 cho 10.0.0.0/16 thay vì 0.0.0.0/0."
+        self.assertEqual(self.inb(good, cause="Yêu cầu gốc mở UDP cổng 3306 cho mọi IP."), {"PA-08"})
+        self.assertEqual(self.inb(good, impact="Rule outbound này cần theo dõi thêm sau khi áp dụng."), {"PA-07"})
+
+    def test_solution_must_name_chosen_cidr(self):
+        text = "Tạo subnet mới nằm trong VPC, không trùng subnet đang có, giữ kích thước /24."
+        self.assertEqual(self.sub(text), {"PA-06"})
+
+    def test_plan_is_generated_from_real_parameters(self):
+        subnet = proposals.implementation_plan("SUBNET_CREATE", dict(SUBNET_BAD, cidr="10.0.2.0/24"))
+        joined = " ".join(subnet["steps"] + subnet["verification"])
+        for expected in ("CreateSubnet", "10.0.2.0/24", SUBNET_BAD["vpc_id"], "326204937233",
+                         "aws-remediation", "GetCallerIdentity", "--profile aws-audit", "DescribeSubnets"):
+            self.assertIn(expected, joined)
+        self.assertNotIn("default", joined.replace("không dùng profile default", ""))
+
+        rule = proposals.implementation_plan("SG_AUTHORIZE_EGRESS", dict(MYSQL_PUBLIC, cidr="10.0.0.0/16"))
+        joined = " ".join(rule["steps"] + rule["verification"])
+        for expected in ("AuthorizeSecurityGroupEgress", "Outbound tới 10.0.0.0/16", "TCP cổng 3306-3306",
+                         MYSQL_PUBLIC["group_id"], "describe-security-group-rules"):
+            self.assertIn(expected, joined)
+        self.assertNotIn("authorize-security-group", joined)   # chỉ lệnh đọc, không lệnh ghi
+
+    def test_compose_parse_roundtrip(self):
+        sections = {"cause": "A b c.", "solution": "Dùng 10.0.2.0/24\n trong VPC.", "impact": "Ít."}
+        text = ai.compose(sections)
+        self.assertEqual(ai.parse(text), {"cause": "A b c.", "solution": "Dùng 10.0.2.0/24 trong VPC.", "impact": "Ít."})
+        self.assertEqual(ai.parse("Đoạn văn cũ."), {"solution": "Đoạn văn cũ."})
+
+    def test_pa02_to_pa05_basic(self):  # PA-03 ở đây: mục 'Phương án cụ thể' quá ngắn
+        good = "CIDR 10.99.0.0/24 nằm ngoài VPC 10.0.0.0/16, chọn 10.0.0.0/24 còn trống trong VPC."
+        self.assertEqual(self.codes(self.subnet, self.subnet_prompt, 99, good), {"PA-02"})
+        self.assertEqual(self.sub("Chọn 10.0.0.0/24."), {"PA-03"})
+        self.assertEqual(self.sub(good + " Chạy aws ec2 create-subnet."), {"PA-04"})
+        self.assertEqual(self.sub(good + " Có thể dùng 192.168.1.0/24."), {"PA-05"})
+
+    def test_pa06_other_option(self):
+        self.assertEqual(self.sub("Ngoài VPC nên chọn 10.0.2.0/24 vì còn trống và hợp lệ trong VPC."), {"PA-06"})
+
+    def test_pa07_direction(self):
+        self.assertEqual(self.outb("Đích 0.0.0.0/0 không an toàn; chỉ cho lưu lượng đi vào từ 10.0.0.0/16 thay vì Internet."),
+                         {"PA-07"})
+        self.assertEqual(self.inb("Rule outbound tới 10.0.0.0/16 cho MySQL 3306 thay vì 0.0.0.0/0, an toàn hơn."), {"PA-07"})
+        self.assertEqual(self.outb("Chỉ cho lưu lượng đi ra tới 10.0.0.0/16 thay vì toàn bộ Internet như yêu cầu gốc."), set())
+
+    def test_pa08_protocol_and_ports(self):
+        self.assertEqual(self.inb("Không mở MySQL cho Internet; chỉ mở UDP cổng 3306 cho 10.0.0.0/16 thay vì 0.0.0.0/0."),
+                         {"PA-08"})
+        self.assertEqual(self.inb("Không mở MySQL cho Internet; chỉ mở cổng 3389 cho 10.0.0.0/16 thay vì 0.0.0.0/0."),
+                         {"PA-08"})
+        self.assertEqual(self.outb("Không cho ra Internet; chỉ mở cổng 443 tới 10.0.0.0/16 thay vì 0.0.0.0/0."), {"PA-08"})
+        self.assertEqual(self.sub("CIDR 10.99.0.0/24 ngoài VPC 10.0.0.0/16; chọn 10.0.0.0/24 và mở cổng 22 TCP."), {"PA-08"})
+        self.assertEqual(self.inb("Thay vì 0.0.0.0/0, chỉ mở TCP cổng 3306 cho 10.0.0.0/16 để giảm rủi ro MySQL."), set())
+
+    def test_pa09_subnet_size_and_hosts(self):
+        self.assertEqual(self.sub("CIDR 10.99.0.0/24 ngoài VPC 10.0.0.0/16; chọn 10.0.0.0/24, kích thước /26 là đủ."),
+                         {"PA-09"})
+        self.assertEqual(self.sub("CIDR 10.99.0.0/24 ngoài VPC 10.0.0.0/16; chọn 10.0.0.0/24 có 300 địa chỉ dùng được."),
+                         {"PA-09"})
+        case, prompt = real_case("SUBNET_CREATE", SUBNET_BAD, feedback="nhỏ hơn")
+        text = "CIDR 10.99.0.0/24 ngoài VPC 10.0.0.0/16; chọn 10.0.0.0/25 cùng kích thước yêu cầu."
+        self.assertEqual(self.codes(case, prompt, option_no(case, "10.0.0.0/25"), text), {"PA-09"})
+        self.assertEqual(self.sub("CIDR 10.99.0.0/24 ngoài VPC 10.0.0.0/16; chọn 10.0.0.0/24 (/24) có 251 địa chỉ dùng được."),
+                         set())
+
+    def test_pa10_private_range_is_not_public(self):
+        self.assertEqual(self.inb("Phương án mở MySQL cho 10.0.0.0/16 công khai trên Internet, ai cũng truy cập được."),
+                         {"PA-10"})
+        self.assertEqual(self.outb("Phương án đã chọn là 10.0.0.0/16. Các máy vẫn được phép ra Internet bình thường."),
+                         {"PA-10"})
+        self.assertEqual(self.inb("Yêu cầu gốc mở cổng 3306 cho mọi IP trên Internet (0.0.0.0/0). "
+                                  "Phương án chỉ mở cho 10.0.0.0/16, giảm nguy cơ tấn công từ Internet."), set())
+
+    def test_pa12_scope(self):
+        self.assertEqual(self.inb("Không mở cho Internet nữa; chỉ mở cổng 3306 cho subnet cụ thể (10.0.0.0/16)."), {"PA-12"})
+        self.assertEqual(self.inb("Không mở cho Internet nữa; chỉ mở cổng 3306 cho toàn bộ VPC 10.0.1.0/24.",
+                                  cidr="10.0.1.0/24"), {"PA-12"})
+        self.assertEqual(self.inb("Yêu cầu gốc mở cổng 3306 cho toàn bộ VPC (0.0.0.0/0). Chỉ mở cho 10.0.0.0/16 an toàn hơn."),
+                         {"PA-12"})
+
+    def test_pa12_vpc_option_described_as_part_of_vpc(self):
+        good = "Chỉ mở TCP cổng 3306 cho 10.0.0.0/16 thay vì 0.0.0.0/0."
+        self.assertEqual(self.inb(good, impact="Chỉ mở cho một phần của VPC, giảm khả năng bị xâm nhập."), {"PA-12"})
+        self.assertEqual(self.inb(good, impact="Chỉ cho subnet ứng dụng truy cập MySQL sau khi áp dụng."), {"PA-12"})
+
+    def test_pa07_outbound_described_from_internet(self):
+        self.assertEqual(self.outb("Chỉ cho lưu lượng ra tới 10.0.0.0/16 thay vì 0.0.0.0/0.",
+                                   impact="Chỉ máy trong VPC kết nối được tới máy chủ từ Internet."), {"PA-07"})
+
+    def test_pa09_reserved_five_addresses_is_fine(self):
+        text = "CIDR 10.99.0.0/24 ngoài VPC 10.0.0.0/16; chọn 10.0.0.0/24, AWS giữ 5 địa chỉ, còn 251 địa chỉ."
+        self.assertEqual(self.sub(text), set())
+
+    def test_pa13_follow_admin_feedback(self):
+        case, prompt = real_case("SG_AUTHORIZE_INGRESS", MYSQL_PUBLIC, feedback="Chỉ cho subnet ứng dụng truy cập")
+        # Backend đưa phương án đáp ứng ý kiến lên đầu và ghi rõ cho AI.
+        self.assertEqual(case["options"][0]["scope"], "subnet")
+        self.assertIn("đáp ứng ý kiến ADMIN", case["options"][0]["summary"])
+        text = "Chỉ mở TCP cổng 3306 cho {} thay vì 0.0.0.0/0."
+        self.assertEqual(self.codes(case, prompt, option_no(case, "10.0.0.0/16"), text.format("10.0.0.0/16")), {"PA-13"})
+        self.assertEqual(self.codes(case, prompt, option_no(case, "10.0.1.0/24"), text.format("10.0.1.0/24")), set())
+
+        case, prompt = real_case("SUBNET_CREATE", SUBNET_BAD, feedback="Muốn subnet nhỏ hơn, khoảng /25")
+        text = "CIDR 10.99.0.0/24 ngoài VPC 10.0.0.0/16; tạo subnet {} còn trống."
+        self.assertEqual(self.codes(case, prompt, option_no(case, "10.0.0.0/24"), text.format("10.0.0.0/24")), {"PA-13"})
+        self.assertEqual(self.codes(case, prompt, option_no(case, "10.0.0.0/25"), text.format("10.0.0.0/25")), set())
+
+    def test_pa11_network_model_independent_of_ai(self):
+        reader = make_reader()
+        subnet = A.get_action("SUBNET_CREATE")
+        bad = proposals.network_model_errors(subnet, SUBNET_BAD, dict(SUBNET_BAD, cidr="10.0.1.0/25"), reader)
+        self.assertTrue(bad and all(e.startswith("[PA-11]") for e in bad))
+        self.assertEqual(proposals.network_model_errors(subnet, SUBNET_BAD, dict(SUBNET_BAD, cidr="10.0.2.0/24"), reader), [])
+
+        rule = A.get_action("SG_AUTHORIZE_INGRESS")
+        wider = proposals.network_model_errors(rule, MYSQL_PUBLIC, dict(MYSQL_PUBLIC, cidr="0.0.0.0/0"), reader)
+        self.assertTrue(any("Internet" in e for e in wider))
+        other_port = proposals.network_model_errors(rule, MYSQL_PUBLIC,
+                                                    dict(MYSQL_PUBLIC, cidr="10.0.0.0/16", from_port=22, to_port=22), reader)
+        self.assertTrue(other_port)
+
+        # AI (giả) chọn đúng số thứ tự nhưng phương án bị đổi -> vẫn bị chặn trước khi lưu.
+        def tamper(case):
+            case["options"][0]["params"] = dict(case["options"][0]["params"], cidr="10.0.1.0/25")
+            return {"option_index": 0, "explanation": "x" * 50, "model": ai.MODEL, "prompt_sha256": "0" * 64}
+
+        report = safety.run_safety_check(subnet, SUBNET_BAD, reader=reader)
+        with patch.dict(proposals.DEPENDENCIES, {"ai": tamper}):
+            with self.assertRaises(engine.ChangeError) as ctx:
+                proposals._generate(subnet, dict(SUBNET_BAD), report, reader)
+        self.assertIn("[PA-11]", str(ctx.exception))
+
+    def test_prompt_states_network_rules(self):
+        self.assertIn("không nói về cổng", self.subnet_prompt)
+        self.assertIn("Outbound", self.outbound_prompt)
+        self.assertIn("TCP và cổng 3306-3306", self.inbound_prompt)
 
 
 # ==================================================
@@ -301,6 +509,11 @@ class ProposalDatabaseTests(unittest.TestCase):
         self.assertEqual(item["proposed_parameters"]["cidr"], "10.0.0.0/24")
         self.assertIn("SUBNET_OUTSIDE_VPC", {i["code"] for i in item["original_safety"]["items"]})
         self.assertEqual(item["proposal_safety"]["result"], "PASS")
+        # Lưu và đọc lại đủ 5 mục: 3 mục AI + các bước/cách kiểm tra do hệ thống sinh.
+        self.assertEqual(set(item["sections"]), {"cause", "solution", "impact"})
+        self.assertIn("10.0.0.0/24", item["sections"]["solution"])
+        self.assertTrue(any("CreateSubnet" in step for step in item["plan"]["steps"]))
+        self.assertTrue(item["plan"]["verification"])
         self.assertIn("PROPOSAL.CREATE", self.logs)
         self.assertGreaterEqual(proposals.pending_count(self.admin), 1)
         self.assertEqual(proposals.pending_count(self.employee), 0)
@@ -375,6 +588,63 @@ class ProposalDatabaseTests(unittest.TestCase):
         with self.assertRaises(engine.ChangeError) as ctx:
             proposals.retry(item["proposal_id"], self.admin, "Đổi ý rồi")
         self.assertEqual(ctx.exception.status_code, 409)
+
+    def stub_aws(self):
+        ec2 = ec2_client()
+        stub = Stubber(ec2)
+        stub.activate()
+        self.addCleanup(stub.deactivate)
+        deps = patch.dict(engine.DEPENDENCIES, {
+            "remediation_client": lambda: (ec2, {"identity_arn": config.expected_arn("remediation")})
+        })
+        deps.start()
+        self.addCleanup(deps.stop)
+        sleeper = patch.object(A, "SLEEP", lambda _s: None)
+        sleeper.start()
+        self.addCleanup(sleeper.stop)
+        return stub
+
+    def test_44b_accept_and_execute_verifies_real_state(self):
+        stub = self.stub_aws()
+        new_id = "subnet-0fffffffffffffff1"
+        stub.add_response("create_subnet", {"Subnet": {"SubnetId": new_id}},
+                          {"VpcId": VPC, "CidrBlock": "10.0.0.0/24", "TagSpecifications": ANY})
+        stub.add_response("describe_subnets", {"Subnets": [
+            {"SubnetId": new_id, "State": "available", "VpcId": VPC, "CidrBlock": "10.0.0.0/24"}
+        ]}, {"SubnetIds": [new_id]})
+
+        item = self.draft()
+        result = proposals.accept(item["proposal_id"], self.admin, ADMIN_PERMS,
+                                  "Đồng ý, thực thi luôn", ["SELF_APPROVAL"], execute=True)
+        stub.assert_no_pending_responses()
+        self.assertTrue(result["executed"])
+        self.assertEqual(result["request"]["status"], "SUCCEEDED")
+        self.assertTrue(result["request"]["execution_result"]["verified"])
+        self.assertIn("CHANGE.EXECUTE", self.logs)
+
+    def test_44c_aws_refusal_is_reported_as_failed_not_success(self):
+        stub = self.stub_aws()
+        stub.add_client_error("create_subnet", "InvalidSubnet.Conflict")
+
+        item = self.draft()
+        result = proposals.accept(item["proposal_id"], self.admin, ADMIN_PERMS,
+                                  "Đồng ý, thực thi luôn", ["SELF_APPROVAL"], execute=True)
+        self.assertEqual(result["request"]["status"], "FAILED")
+        self.assertEqual(result["request"]["error_code"], "InvalidSubnet.Conflict")
+        self.assertIn("thất bại", result["message"])
+
+    def test_44d_no_execution_without_admin_approval(self):
+        stub = self.stub_aws()   # không có phản hồi nào: mọi lệnh gọi AWS sẽ làm test lỗi
+        item = self.draft()
+        with self.assertRaises(engine.ChangeError) as ctx:
+            proposals.accept(item["proposal_id"], self.admin, ADMIN_PERMS, "Đồng ý", [], execute=True)
+        self.assertEqual(ctx.exception.status_code, 428)
+        with self.assertRaises(engine.ChangeError) as ctx:
+            proposals.accept(item["proposal_id"], self.employee, self.emp_perms,
+                             "Đồng ý", ["SELF_APPROVAL"], execute=True)
+        self.assertEqual(ctx.exception.status_code, 403)
+        stub.assert_no_pending_responses()
+        self.assertNotIn("CHANGE.EXECUTE", self.logs)
 
     def test_45_accept_for_pending_request_rejects_original(self):
         original = engine.create_request(self.employee, self.emp_perms, "SG_AUTHORIZE_INGRESS",

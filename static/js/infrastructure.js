@@ -536,7 +536,7 @@
             output.replaceChildren(
                 el("p", {}, el("strong", {}, `Phương án #${item.proposal_id}: `),
                     `${item.original_parameters.cidr} → ${item.proposed_parameters.cidr}`),
-                el("p", { class: "note" }, item.explanation),
+                Admin.proposalPlan(item),
                 el("p", {}, result.message + " ", el("a", { href: "/changes#proposals" }, "Xem tại Trung tâm phê duyệt"))
             );
             toast(result.message);

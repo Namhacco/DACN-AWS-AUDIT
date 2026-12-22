@@ -8,7 +8,8 @@ Luồng:
   3. AI (Ollama) chỉ chọn một phương án và giải thích (ai.ai_change_proposal).
   4. ADMIN xem xét:
      - Duyệt   -> tạo yêu cầu thay đổi mới + phê duyệt (Safety Check chạy lại, phải xác nhận
-                  cảnh báo). Thực thi vẫn là thao tác riêng, qua aws-remediation và xác minh đọc lại.
+                  cảnh báo). "Duyệt và thực thi": cùng cú bấm đó, Execution Engine (không phải AI)
+                  thực thi bằng aws-remediation và xác minh đọc lại trạng thái AWS.
      - Yêu cầu phương án khác (kèm lý do) -> AI đề xuất lần tiếp theo, tối đa 3 lần.
      - Tự sửa bằng tay -> đóng phương án, mở form với tham số gốc để ADMIN tự chỉnh.
 AI không gọi AWS, không thực thi và không vượt quyền phê duyệt của ADMIN.
@@ -106,7 +107,8 @@ def _subnet_options(params, reader):
                     {**params, "cidr": str(network)},
                     str(network),
                     f"Tạo subnet {network} trong VPC {params['vpc_id']} "
-                    f"({_usable_hosts(network)} địa chỉ dùng được, {note}, không trùng subnet nào)."
+                    f"({_usable_hosts(network)} địa chỉ dùng được, {note}, không trùng subnet nào).",
+                    None
                 ))
                 found += 1
 
@@ -134,14 +136,14 @@ def _sg_options(action, params, reader):
     targets = []
     if vpc is not None:
         if original.version == 4:
-            targets += [(block, f"toàn bộ VPC {vpc_id}") for block in safety.vpc_cidrs(vpc)]
+            targets += [(block, f"toàn bộ VPC {vpc_id}", "vpc") for block in safety.vpc_cidrs(vpc)]
             targets += [
-                (ipaddress.ip_network(cidr), f"chỉ subnet {subnet_id}")
+                (ipaddress.ip_network(cidr), f"chỉ subnet {subnet_id}", "subnet")
                 for subnet_id, cidr in safety.existing_subnets(reader, vpc_id)[:4] if cidr
             ]
         else:
             targets += [
-                (ipaddress.ip_network(item["Ipv6CidrBlock"]), f"dải IPv6 của VPC {vpc_id}")
+                (ipaddress.ip_network(item["Ipv6CidrBlock"]), f"dải IPv6 của VPC {vpc_id}", "vpc")
                 for item in vpc.get("Ipv6CidrBlockAssociationSet", []) if item.get("Ipv6CidrBlock")
             ]
 
@@ -151,16 +153,108 @@ def _sg_options(action, params, reader):
     ]
 
     options = []
-    for network, scope in targets:
+    for network, scope, kind in targets:
         if network.version != original.version or network == original or not network.subnet_of(original):
             continue
         options.append((
             {**params, "cidr": str(network)},
             str(network),
-            f"{direction} {network} ({scope}) cho {traffic}, thay vì {params['cidr']}."
+            f"{direction} {network} ({scope}) cho {traffic}, thay vì {params['cidr']}.",
+            kind
         ))
 
     return options, context
+
+
+def implementation_plan(action_code, params, account_id=config.AWS_ACCOUNT_ID, region=config.AWS_REGION):
+    """Các bước thực hiện và cách kiểm tra lại: do HỆ THỐNG sinh từ tham số thật (không do AI viết)."""
+    approve = "ADMIN duyệt: hệ thống tạo yêu cầu thay đổi và chạy lại Safety Check với trạng thái AWS mới nhất."
+    identity = (f"Execution Engine xác minh Account {account_id} / {region} qua STS GetCallerIdentity "
+                "bằng profile aws-remediation (không dùng profile default) trước khi gọi AWS API")
+    reaudit = ("Nếu bật \"Kiểm toán sau khi thay đổi AWS\" (Cài đặt), hệ thống tự kiểm toán lại "
+               "để cập nhật Findings.")
+    status = "Trung tâm phê duyệt: yêu cầu ở trạng thái \"Thành công – đã xác minh\" (verified = true)."
+
+    if action_code == "SUBNET_CREATE":
+        zone = f", AvailabilityZone={params['availability_zone']}" if params.get("availability_zone") else ""
+        return {
+            "steps": [
+                approve,
+                f"{identity}: EC2 CreateSubnet(VpcId={params['vpc_id']}, CidrBlock={params['cidr']}{zone}).",
+                "Đọc lại DescribeSubnets: chỉ báo thành công khi subnet ở trạng thái available, "
+                f"thuộc {params['vpc_id']} và đúng CIDR {params['cidr']}; không khớp thì ghi Xác minh thất bại.",
+                reaudit,
+            ],
+            "verification": [
+                f"Trang Hạ tầng AWS → tab Subnet: có subnet {params['cidr']} thuộc {params['vpc_id']}, trạng thái available.",
+                status,
+                "Kiểm tra chỉ đọc (PowerShell): aws ec2 describe-subnets --filters "
+                f"Name=vpc-id,Values={params['vpc_id']} Name=cidr-block,Values={params['cidr']} "
+                f"--profile aws-audit --region {region}",
+            ],
+        }
+
+    egress = action_code.endswith("EGRESS")
+    direction = "Outbound tới" if egress else "Inbound từ"
+    api = "AuthorizeSecurityGroupEgress" if egress else "AuthorizeSecurityGroupIngress"
+    family = "CidrIpv6" if ":" in params["cidr"] else "CidrIp"
+    if params["protocol"] == "-1":
+        traffic, ports = "toàn bộ giao thức (-1)", ""
+    else:
+        traffic = f"{params['protocol'].upper()} cổng {params['from_port']}-{params['to_port']}"
+        ports = f", FromPort={params['from_port']}, ToPort={params['to_port']}"
+    return {
+        "steps": [
+            approve,
+            f"{identity}: EC2 {api}(GroupId={params['group_id']}, IpProtocol={params['protocol']}{ports}, "
+            f"{family}={params['cidr']}).",
+            f"Đọc lại DescribeSecurityGroupRules: chỉ báo thành công khi thấy đúng rule {direction} "
+            f"{params['cidr']}, {traffic}.",
+            reaudit,
+        ],
+        "verification": [
+            f"Trang Hạ tầng AWS → tab Security Group Rule: {params['group_id']} có rule {direction} "
+            f"{params['cidr']} ({traffic}) và không có rule tương ứng mở 0.0.0.0/0.",
+            status,
+            "Sau kiểm toán lại: trang Kiểm toán bảo mật không có finding mở cổng này ra Internet.",
+            "Kiểm tra chỉ đọc (PowerShell): aws ec2 describe-security-group-rules --filters "
+            f"Name=group-id,Values={params['group_id']} --profile aws-audit --region {region}",
+        ],
+    }
+
+
+def network_model_errors(action, original, candidate, reader):
+    """[PA-11] Phương án phải đúng mô hình mạng của dự án (kiểm tra độc lập với AI).
+
+    Subnet: nằm trong dải VPC, không trùng subnet đang có, kích thước /16../28, cùng VPC.
+    Rule  : cùng Security Group/chiều/giao thức/cổng, nguồn-đích nằm trong và hẹp hơn
+            yêu cầu gốc, không phải 0.0.0.0/0 hay ::/0.
+    """
+    errors = []
+    picked = ipaddress.ip_network(candidate["cidr"])
+
+    if action.code == "SUBNET_CREATE":
+        if candidate.get("vpc_id") != original.get("vpc_id"):
+            errors.append("[PA-11] Phương án đổi sang VPC khác.")
+        vpc = reader.get("vpc", candidate["vpc_id"])
+        existing = safety.existing_subnets(reader, candidate["vpc_id"])
+        for code, message in safety.subnet_cidr_problems(
+            str(picked), safety.vpc_cidrs(vpc) if vpc else [], existing
+        ):
+            errors.append(f"[PA-11] {message}")
+        if vpc is None:
+            errors.append("[PA-11] Không xác minh được dải VPC của phương án.")
+        return errors
+
+    for field in ("group_id", "protocol", "from_port", "to_port"):
+        if candidate.get(field) != original.get(field):
+            errors.append(f"[PA-11] Phương án đổi {field} so với yêu cầu gốc.")
+    source = ipaddress.ip_network(original["cidr"])
+    if candidate["cidr"] in A.PUBLIC_CIDRS:
+        errors.append("[PA-11] Phương án vẫn mở ra Internet (0.0.0.0/0 hoặc ::/0).")
+    if picked.version != source.version or not picked.subnet_of(source) or picked == source:
+        errors.append(f"[PA-11] {picked} không hẹp hơn nguồn/đích gốc {source}.")
+    return errors
 
 
 def build_options(action, params, reader, exclude=()):
@@ -173,7 +267,7 @@ def build_options(action, params, reader, exclude=()):
     original_digest = engine.canonical(params)
     options, seen = [], set(exclude)
 
-    for candidate, key, summary in raw:
+    for candidate, key, summary, scope in raw:
         try:
             candidate = A.validate_params(action, candidate)
         except A.ActionValidationError:
@@ -187,8 +281,11 @@ def build_options(action, params, reader, exclude=()):
         )
         if safety.blocked(report) or _fixable_problems(action, report):
             continue
+        if network_model_errors(action, params, candidate, reader):
+            continue
         seen.add(digest)
-        options.append({"params": candidate, "key": key, "summary": summary, "safety": report})
+        options.append({"params": candidate, "key": key, "summary": summary, "scope": scope,
+                        "safety": report})
         if len(options) >= MAX_OPTIONS:
             break
 
@@ -237,6 +334,9 @@ def row_dict(row):
         "proposed_parameters": json.loads(row.ProposedParameters),
         "proposal_safety": json.loads(row.ProposalSafety),
         "explanation": row.Explanation,
+        "sections": ai.parse(row.Explanation),
+        "plan": implementation_plan(row.ActionType, json.loads(row.ProposedParameters),
+                                    row.AccountID, row.Region),
         "feedback": row.Feedback,
         "ai_model": row.AiModel,
         "status": row.Status,
@@ -342,9 +442,17 @@ def _problems_or_error(action, report):
     return problems
 
 
-def _generate(action, params, report, reader, rejected=(), feedback=None):
+def build_case(action, params, report, reader, rejected=(), feedback=None):
+    """Dữ liệu đưa cho AI: vấn đề, bối cảnh mạng và các phương án hợp lệ do backend tính."""
     exclude = [engine.canonical(item["params"]) for item in rejected]
     options, context = build_options(action, params, reader, exclude)
+
+    # Ý kiến ADMIN đo được (chỉ subnet, /NN): đưa phương án đáp ứng lên đầu và ghi rõ (luật PA-13).
+    if feedback:
+        for option in options:
+            if ai.feedback_match(action.code, feedback, option):
+                option["summary"] += " (đáp ứng ý kiến ADMIN)"
+        options.sort(key=lambda option: not ai.feedback_match(action.code, feedback, option))
 
     if not options:
         raise Error(
@@ -352,16 +460,27 @@ def _generate(action, params, report, reader, rejected=(), feedback=None):
             "Hãy tự sửa bằng tay.", 422
         )
 
+    vpc_id = params.get("vpc_id") or (reader.get("security_group", params.get("group_id")) or {}).get("VpcId")
+    vpc = reader.get("vpc", vpc_id) if vpc_id else None
+
     case = {
         "action_label": action.label,
         "action_type": action.code,
         "original": params,
+        "vpc_cidrs": [str(block) for block in safety.vpc_cidrs(vpc)] if vpc else [],
+        "problem_codes": [item["code"] for item in _fixable_problems(action, report)],
         "problems": [item["message"] for item in _fixable_problems(action, report)],
         "context": context,
         "options": options,
         "rejected": [{"summary": item["summary"], "reason": item["reason"]} for item in rejected],
         "feedback": feedback,
     }
+    return case
+
+
+def _generate(action, params, report, reader, rejected=(), feedback=None):
+    case = build_case(action, params, report, reader, rejected, feedback)
+    options = case["options"]
 
     try:
         result = DEPENDENCIES["ai"](case)
@@ -369,6 +488,12 @@ def _generate(action, params, report, reader, rejected=(), feedback=None):
         raise Error(str(error), error.status_code) from error
 
     chosen = options[result["option_index"]]
+
+    # Kiểm tra lại độc lập với AI ngay trước khi lưu (phòng phương án bị sửa giữa chừng).
+    problems = network_model_errors(action, params, chosen["params"], reader)
+    if problems:
+        raise Error("Phương án AI chọn không đúng mô hình mạng: " + " ".join(problems), 502)
+
     return {
         "params": chosen["params"],
         "safety": chosen["safety"],
@@ -521,8 +646,12 @@ def retry(proposal_id, admin, reason):
     return get_proposal(new_id, admin)
 
 
-def accept(proposal_id, admin, admin_permissions, comment, acknowledged):
-    """ADMIN duyệt phương án -> tạo yêu cầu thay đổi và phê duyệt (chưa thực thi)."""
+def accept(proposal_id, admin, admin_permissions, comment, acknowledged, execute=False):
+    """ADMIN duyệt phương án -> tạo yêu cầu thay đổi và phê duyệt.
+
+    execute=True: ADMIN đã xác nhận thực thi luôn -> Execution Engine thực thi trên AWS ngay sau khi
+    phê duyệt (vẫn kiểm tra lại quyền, Safety Check, và chỉ SUCCEEDED khi đọc lại AWS khớp).
+    """
     engine._require_admin(admin)
     comment = engine._clean_text(comment or "", "Ghi chú phê duyệt", 5, engine.MAX_COMMENT)
     if not isinstance(acknowledged, list) or not all(isinstance(c, str) for c in acknowledged):
@@ -555,7 +684,7 @@ def accept(proposal_id, admin, admin_permissions, comment, acknowledged):
     origin = f"yêu cầu #{row.OriginalRequestID}" if row.OriginalRequestID else "yêu cầu bị Safety Check chặn"
     justification = (
         f"Phương án AI #{proposal_id} (lần {row.Attempt}/{MAX_ATTEMPTS}) thay cho {origin} "
-        f"của {row.RequestedByName}. {row.Explanation}"
+        f"của {row.RequestedByName}. {ai.parse(row.Explanation).get('solution', '')}"
     )[:engine.MAX_JUSTIFICATION]
 
     request = engine.create_request(admin, admin_permissions, action.code, params, justification)
@@ -591,12 +720,34 @@ def accept(proposal_id, admin, admin_permissions, comment, acknowledged):
 
     try:
         request = engine.approve(request["request_id"], admin, comment, acknowledged)
+    except Error as error:
+        message = f"Đã tạo yêu cầu #{request['request_id']} nhưng chưa phê duyệt được: {error}"
+        return {"proposal": get_proposal(proposal_id, admin), "request": request,
+                "message": message, "executed": False}
+
+    if not execute:
         message = (f"Đã duyệt phương án và tạo yêu cầu #{request['request_id']} (đã phê duyệt). "
                    "Bấm Thực thi để áp dụng lên AWS.")
-    except Error as error:
-        message = (f"Đã tạo yêu cầu #{request['request_id']} nhưng chưa phê duyệt được: {error}")
+        return {"proposal": get_proposal(proposal_id, admin), "request": request,
+                "message": message, "executed": False}
 
-    return {"proposal": get_proposal(proposal_id, admin), "request": request, "message": message}
+    try:
+        request = engine.execute(request["request_id"], admin, admin_permissions)
+    except Error as error:
+        message = (f"Đã duyệt phương án (yêu cầu #{request['request_id']}) nhưng chưa thực thi được: "
+                   f"{error}")
+        return {"proposal": get_proposal(proposal_id, admin),
+                "request": engine.get_request(request["request_id"], admin),
+                "message": message, "executed": False}
+
+    messages = {
+        "SUCCEEDED": "Đã thực thi phương án trên AWS và xác minh trạng thái thực tế khớp.",
+        "FAILED": "Thực thi thất bại – AWS chưa thay đổi hoặc bị từ chối.",
+        "VERIFICATION_FAILED": "AWS API đã chạy nhưng không xác minh được trạng thái mong đợi.",
+    }
+    message = f"Yêu cầu #{request['request_id']}: " + messages.get(request["status"], request["status"])
+    return {"proposal": get_proposal(proposal_id, admin), "request": request,
+            "message": message, "executed": True}
 
 
 def close_manual(proposal_id, admin, comment):

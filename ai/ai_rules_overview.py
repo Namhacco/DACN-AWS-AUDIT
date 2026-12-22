@@ -8,6 +8,8 @@ Algorithm Registry (không được sửa tại chỗ):
 - ai/validate_ai_structured_v31.py  P-01..P-05  (AI Policy Guard) + metadata sinh nội dung
 - ai/validate_ai_structured_v3.py   G3-xx, R3-xx (Ground Truth 3.0, Risk Model)
 - validate_ai_structured.py         M-xx, G-xx  (kiểm chứng gốc v2, được v3 gọi lại)
+- ai/ai_change_proposal.py          PA-01..PA-10, PA-12, PA-13 (AI đề xuất phương án sửa Subnet/rule)
+- aws_management/proposals.py       PA-11 (phương án đúng mô hình mạng, kiểm tra độc lập với AI)
 
 Các con số (giới hạn độ dài, model, phiên bản...) được đọc trực tiếp từ Validator gốc,
 nên tổng hợp luôn khớp với code đang chạy. Test `tests/test_ai_rules_overview.py`
@@ -21,6 +23,7 @@ Cách dùng nhanh:
 import re
 import sys
 
+from ai import ai_change_proposal as pa
 from ai import validate_ai_structured_v31 as v31
 
 
@@ -42,7 +45,10 @@ VAI_TRO_AI = (
     "AI (Ollama) chỉ nhận dữ liệu finding đã được Audit Engine xác định, rồi viết 3 trường "
     "tiếng Việt: cause (nguyên nhân), risk (rủi ro), recommendation (khuyến nghị). "
     "Mọi thay đổi thật trên AWS phải đi qua Execution Engine, có Safety Check, "
-    "phê duyệt của ADMIN và xác minh lại trạng thái AWS."
+    "phê duyệt của ADMIN và xác minh lại trạng thái AWS. "
+    "Khi yêu cầu Subnet/rule Inbound-Outbound bị Safety Check chặn, AI chỉ CHỌN một phương án "
+    "trong danh sách hệ thống đã tính sẵn (đúng mô hình mạng) và giải thích; ADMIN duyệt "
+    "(có thể duyệt và thực thi ngay), yêu cầu phương án khác hoặc tự sửa bằng tay."
 )
 
 
@@ -78,6 +84,7 @@ _POLICY = "AI Policy Guard (P)"
 _GOC = "Kiểm chứng gốc v2 (M, G)"
 _GT3 = "Ground Truth 3.0 (G3)"
 _RISK = "Risk Model (R3)"
+_PA = "AI đề xuất phương án Subnet/Inbound/Outbound (PA)"
 
 LUAT_AI = (
     # ---- Nội dung AI: ai_content_validator.py ----
@@ -216,6 +223,59 @@ LUAT_AI = (
     _luat("R3-08", _RISK, "Sai metadata Risk Model",
           "Phiên bản và metadata của Risk Model phải đúng (Risk model metadata mismatch).",
           "FAIL"),
+
+    # ---- AI đề xuất phương án: ai_change_proposal.py + proposals.py ----
+    # Hậu quả "LOẠI": câu trả lời bị bỏ, AI được báo lỗi để thử lại (tối đa
+    # len(SEEDS) lần); hết lượt thì báo lỗi, KHÔNG tự chọn giùm.
+    _luat("PA-01", _PA, "Đúng mẫu trả lời",
+          "Đầu ra là JSON object có option (số nguyên) và đủ 3 mục chuỗi: cause (Nguyên nhân), "
+          "solution (Phương án cụ thể), impact (Ảnh hưởng cần lưu ý). 'Các bước thực hiện' và "
+          "'Cách kiểm tra lại' do hệ thống sinh từ tham số thật, AI không viết.",
+          "LOẠI", "AI trả về văn bản tự do, không phải JSON."),
+    _luat("PA-02", _PA, "Chọn trong danh sách",
+          "option phải là số thứ tự của một phương án hệ thống đã tính sẵn; AI không tự nghĩ phương án.",
+          "LOẠI", "Có 3 phương án nhưng AI trả option = 5."),
+    _luat("PA-03", _PA, "Độ dài từng mục",
+          "Mỗi mục đủ ý nhưng không lan man: " + "; ".join(
+              f"{label} {low}..{high} ký tự" for _key, label, low, high in pa.SECTIONS) + ".",
+          "LOẠI"),
+    _luat("PA-04", _PA, "Không chứa lệnh",
+          "Không có lệnh AWS CLI, boto3 hay khối mã: AI không được tự tạo lệnh AWS.",
+          "LOẠI", "aws ec2 create-subnet --cidr-block ..."),
+    _luat("PA-05", _PA, "IP/CIDR phải có thật",
+          "Mọi IP/CIDR AI nhắc tới phải có trong dữ liệu đầu vào (yêu cầu gốc, VPC, subnet, phương án).",
+          "LOẠI", "AI tự đề xuất 192.168.1.0/24 không có trong VPC."),
+    _luat("PA-06", _PA, "Khớp phương án đã chọn",
+          "Mục 'Phương án cụ thể' phải ghi đúng CIDR của phương án đã chọn và không nêu CIDR phương án khác.",
+          "LOẠI", "Chọn phương án 1 (10.0.0.0/24) nhưng giải thích về 10.0.2.0/24."),
+    _luat("PA-07", _PA, "Đúng chiều Inbound/Outbound",
+          "Rule Inbound không được mô tả là lưu lượng đi ra/outbound và ngược lại.",
+          "LOẠI", "Rule Outbound nhưng viết 'chỉ cho lưu lượng đi vào từ VPC'."),
+    _luat("PA-08", _PA, "Đúng giao thức và cổng",
+          "Rule chỉ được nói đúng giao thức (TCP/UDP/ICMP) và cổng trong dải của rule; rule -1 không có "
+          "cổng; subnet không có cổng/giao thức.",
+          "LOẠI", "Rule TCP 3306 nhưng AI viết 'mở UDP cổng 3389'."),
+    _luat("PA-09", _PA, "Đúng kích thước subnet",
+          "/prefix và số địa chỉ phải khớp phương án (AWS giữ 5 địa chỉ mỗi subnet); "
+          "phương án khác kích thước thì không được nói 'cùng kích thước'.",
+          "LOẠI", "Phương án /24 nhưng AI viết 'kích thước /26, 300 địa chỉ'."),
+    _luat("PA-10", _PA, "Dải nội bộ không phải Internet",
+          "Phương án là dải VPC/subnet thì không được mô tả là công khai hay vẫn cho phép ra Internet "
+          "(trừ câu so sánh với yêu cầu gốc hoặc nói về việc thu hẹp).",
+          "LOẠI", "Phương án 10.0.0.0/16 nhưng AI viết 'mở công khai trên Internet'."),
+    _luat("PA-11", _PA, "Đúng mô hình mạng (độc lập với AI)",
+          "Backend kiểm tra phương án trước khi đưa cho AI và ngay trước khi lưu: subnet nằm trong dải VPC, "
+          "không trùng subnet đang có, kích thước /16../28, cùng VPC; rule cùng Security Group, chiều, "
+          "giao thức, cổng, nguồn/đích hẹp hơn yêu cầu gốc và không phải 0.0.0.0/0 hay ::/0.",
+          "CHẶN", "Phương án 10.0.1.0/25 chồng lên subnet 10.0.1.0/24."),
+    _luat("PA-12", _PA, "Đúng phạm vi mạng",
+          "0.0.0.0/0 (::/0) là toàn bộ Internet, không gọi là VPC/nội bộ; phương án cả VPC không gọi là "
+          "một subnet hay một phần VPC, và ngược lại.",
+          "LOẠI", "Gọi 0.0.0.0/0 là 'toàn bộ VPC' hoặc gọi 10.0.0.0/16 là 'subnet cụ thể'."),
+    _luat("PA-13", _PA, "Đáp ứng ý kiến ADMIN",
+          "Khi ADMIN yêu cầu phương án khác (chỉ một subnet, kích thước /NN) và danh sách có phương án "
+          "đáp ứng, AI phải chọn phương án đó.",
+          "LOẠI", "ADMIN ghi 'chỉ cho subnet ứng dụng' nhưng AI vẫn chọn dải cả VPC 10.0.0.0/16."),
 )
 
 _THEO_MA = {luat["ma"]: luat for luat in LUAT_AI}
@@ -243,6 +303,12 @@ def tong_hop_luat_ai():
             f"Phiên bản Generator phải là {v31.GENERATOR_VERSION}.",
         ],
         "luat": [dict(luat) for luat in LUAT_AI],
+        "dieu_kien_de_xuat_phuong_an": [
+            f"Chỉ dùng model {pa.MODEL}, temperature = 0, thử tối đa {len(pa.SEEDS)} lần; "
+            "lần sau AI được báo lỗi PA-xx của lần trước.",
+            "Phương án do backend tính từ trạng thái AWS đọc bằng aws-audit (chỉ đọc) và đã qua Safety Check.",
+            "ADMIN duyệt mới được tạo/thực thi; tối đa 3 lần đề xuất cho một vấn đề.",
+        ],
     }
 
 
@@ -285,6 +351,10 @@ def in_luat_ai(out=None):
 
     out.write("\nĐIỀU KIỆN SINH NỘI DUNG:\n")
     for dong in data["dieu_kien_sinh_noi_dung"]:
+        out.write(f"  - {dong}\n")
+
+    out.write("\nĐIỀU KIỆN AI ĐỀ XUẤT PHƯƠNG ÁN:\n")
+    for dong in data["dieu_kien_de_xuat_phuong_an"]:
         out.write(f"  - {dong}\n")
 
     out.write("\nTRẠNG THÁI:\n")

@@ -214,6 +214,25 @@ const Admin = (() => {
             `[${levelLabel(item.level)}] ${safetyLabel(item.code)}: ${item.message}`);
     }
 
+    /**
+     * Phương án khắc phục theo mẫu cố định: 3 mục do AI viết (đã qua luật PA-01..PA-12)
+     * và 2 mục do hệ thống sinh từ tham số thật (Các bước thực hiện, Cách kiểm tra lại).
+     */
+    function proposalPlan(item) {
+        const sections = item.sections || { solution: item.explanation || "" };
+        const plan = item.plan || { steps: [], verification: [] };
+        const block = (title, body, source) => el("div", { class: "plan-section" },
+            el("h5", {}, title, el("span", { class: "plan-source" }, source)), body);
+        const text = (value) => el("p", {}, value || "—");
+        const list = (tag, items) => el(tag, {}, ...items.map((line) => el("li", {}, line)));
+        return el("div", { class: "proposal-plan" },
+            block("Nguyên nhân", text(sections.cause), "AI"),
+            block("Phương án cụ thể", text(sections.solution), "AI"),
+            block("Các bước thực hiện sau khi ADMIN duyệt", list("ol", plan.steps), "Hệ thống"),
+            block("Ảnh hưởng cần lưu ý", text(sections.impact), "AI"),
+            block("Cách kiểm tra lại sau khi thực thi", list("ul", plan.verification), "Hệ thống"));
+    }
+
     // ---------- Theo dõi kiểm toán nền (kể cả kiểm toán lại tự động sau thay đổi AWS) ----------
 
     let auditTimer = null;
@@ -273,6 +292,6 @@ const Admin = (() => {
     }
 
     return { api, el, formatTime, toast, confirmAction, renderPagination, setLoading,
-        safetyLabel, levelLabel, safetyItem, watchAudit };
+        safetyLabel, levelLabel, safetyItem, watchAudit, proposalPlan };
 
 })();

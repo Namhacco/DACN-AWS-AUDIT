@@ -231,9 +231,17 @@ def proposal_accept_api(proposal_id):
     body = payload()
     result = proposals.accept(
         proposal_id, current_user(), g.permissions,
-        body.get("comment"), body.get("acknowledged_warnings", [])
+        body.get("comment"), body.get("acknowledged_warnings", []),
+        execute=body.get("execute") is True
     )
-    return success(result, result["message"])
+    message = result["message"]
+    if result["executed"]:
+        result["reaudit"] = trigger_reaudit(result["request"])
+        if result["reaudit"] == "STARTED":
+            message += " Đã tự động chạy lại kiểm toán."
+        elif result["reaudit"] == "QUEUED":
+            message += " Đã xếp hàng kiểm toán lại."
+    return success(result, message)
 
 
 @changes_bp.route("/api/proposals/<int:proposal_id>/manual", methods=["POST"])

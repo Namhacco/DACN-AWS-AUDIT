@@ -21,9 +21,11 @@ VALIDATOR_FILES = (
     "ai/validate_ai_structured_v31.py",
     "ai/validate_ai_structured_v3.py",
     "validate_ai_structured.py",
+    "ai/ai_change_proposal.py",
+    "aws_management/proposals.py",
 )
 
-CODE_PATTERN = re.compile(r'"\[?((?:V|P|M|G|G3|R3)-\d{2})\b')
+CODE_PATTERN = re.compile(r'"\[?((?:PA|V|P|M|G|G3|R3)-\d{2})\b')
 
 
 def codes_in_validators():
@@ -48,7 +50,7 @@ class AiRulesOverviewTests(unittest.TestCase):
 
         self.assertEqual(len(codes), len(set(codes)))
 
-        for prefix, count in (("V", 12), ("P", 5), ("G3", 5), ("R3", 8)):
+        for prefix, count in (("V", 12), ("P", 5), ("G3", 5), ("R3", 8), ("PA", 13)):
             self.assertEqual(
                 sum(1 for code in codes if code.split("-")[0] == prefix), count, prefix
             )

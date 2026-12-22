@@ -179,7 +179,7 @@
         const problems = document.getElementById("proposal-problems");
         problems.replaceChildren(...item.original_safety.items.filter((i) => i.level !== "INFO").map((i) => Admin.safetyItem(i)));
         document.getElementById("proposal-params").textContent = JSON.stringify(item.proposed_parameters, null, 2);
-        document.getElementById("proposal-explanation").textContent = item.explanation;
+        document.getElementById("proposal-explanation").replaceChildren(Admin.proposalPlan(item));
         const safetyList = document.getElementById("proposal-safety");
         safetyList.replaceChildren(el("li", {}, `Safety Check phương án: ${Admin.levelLabel(item.proposal_safety.result)}`),
             ...item.proposal_safety.items.map((i) => Admin.safetyItem(i)));
@@ -201,17 +201,34 @@
             const comment = () => document.getElementById("proposal-comment").value;
             const lastAttempt = item.attempt >= item.max_attempts;
 
+            const accept = async (execute) => {
+                if (execute) {
+                    const confirmed = await confirmAction({
+                        title: "Duyệt và thực thi phương án trên AWS",
+                        message: `Gọi AWS API thật để áp dụng phương án #${item.proposal_id} ` +
+                            `(${cidrChange(item)}) tại ${item.account_id}/${item.region}. ` +
+                            "Execution Engine sẽ kiểm tra lại Safety Check, thực thi bằng aws-remediation " +
+                            "và chỉ báo thành công khi đọc lại AWS khớp.",
+                        confirmLabel: "Duyệt và thực thi",
+                        danger: true
+                    });
+                    if (!confirmed) return;
+                }
+                const data = await proposalAction(`/api/proposals/${item.proposal_id}/accept`, {
+                    comment: comment(),
+                    acknowledged_warnings: [...document.querySelectorAll(".proposal-ack:checked")].map((i) => i.value),
+                    execute
+                }, execute ? "Đang duyệt, thực thi trên AWS và xác minh..." : "Đang tạo và phê duyệt yêu cầu...");
+                if (data) {
+                    document.getElementById("proposal-detail").hidden = true;
+                    await showDetail(data.request.request_id);
+                    if (data.executed) Admin.watchAudit(document.getElementById("audit-live"), () => loadAlerts());
+                }
+            };
+
             actions.append(
-                actionButton("Duyệt phương án", "btn-primary", async () => {
-                    const data = await proposalAction(`/api/proposals/${item.proposal_id}/accept`, {
-                        comment: comment(),
-                        acknowledged_warnings: [...document.querySelectorAll(".proposal-ack:checked")].map((i) => i.value)
-                    }, "Đang tạo và phê duyệt yêu cầu...");
-                    if (data) {
-                        document.getElementById("proposal-detail").hidden = true;
-                        await showDetail(data.request.request_id);
-                    }
-                }),
+                actionButton("Duyệt và thực thi trên AWS", "btn-primary", () => accept(true)),
+                actionButton("Chỉ duyệt (thực thi sau)", "btn-secondary", () => accept(false)),
                 el("button", {
                     type: "button", class: "btn-secondary", disabled: lastAttempt,
                     title: lastAttempt ? "Đã đề xuất đủ số lần; hãy tự sửa bằng tay." : "",

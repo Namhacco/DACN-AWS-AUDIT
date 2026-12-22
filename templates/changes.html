@@ -90,7 +90,7 @@
                 </div>
                 <p class="note">
                     AI chỉ chọn trong các CIDR an toàn hệ thống đã tính sẵn và giải thích lý do.
-                    {{ 'Duyệt phương án sẽ tạo và phê duyệt yêu cầu mới; thực thi trên AWS vẫn là bước riêng.' if is_admin else 'ADMIN sẽ xem xét phương án AI đề xuất cho yêu cầu của bạn.' }}
+                    {{ '"Duyệt và thực thi" tạo yêu cầu, phê duyệt và cho Execution Engine áp dụng lên AWS rồi xác minh lại trong một bước; AI không tự thực thi khi chưa có ADMIN duyệt.' if is_admin else 'ADMIN sẽ xem xét phương án AI đề xuất cho yêu cầu của bạn.' }}
                 </p>
                 <div class="table-wrapper">
                     <table class="resource-table history-compact">
@@ -128,7 +128,7 @@
                     <div>
                         <h4 class="sub-heading">Phương án AI đề xuất</h4>
                         <pre class="json-box" id="proposal-params"></pre>
-                        <p class="ai-explanation" id="proposal-explanation"></p>
+                        <div class="ai-explanation" id="proposal-explanation"></div>
                         <ul class="feature-list" id="proposal-safety"></ul>
                     </div>
                 </div>
