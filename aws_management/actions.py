@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 
 from botocore.exceptions import ClientError
 
+from aws_management import config
+
 
 MANAGED_TAG = {"Key": "ManagedBy", "Value": "DACN-AWS-SAS"}
 
@@ -1035,11 +1037,20 @@ CATALOG = {action.code: action for action in (
 )}
 
 
+def is_enabled(action):
+    return action.code in config.ENABLED_ACTIONS
+
+
 def get_action(code):
     action = CATALOG.get(code)
 
     if action is None:
         raise ActionValidationError("Hành động không nằm trong Action Policy.")
+
+    if not is_enabled(action):
+        raise ActionValidationError(
+            f"Hành động {action.label} đã tắt trên hệ thống này."
+        )
 
     return action
 
@@ -1100,5 +1111,5 @@ def catalog_for_ui(allowed=lambda action: True):
             ]
         }
         for action in CATALOG.values()
-        if allowed(action)
+        if is_enabled(action) and allowed(action)
     ]

@@ -49,7 +49,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 FONT_DIR = BASE_DIR / "fonts"
 
 NAVY = colors.HexColor("#173254")
-BLUE = colors.HexColor("#2563eb")
 GRAY = colors.HexColor("#64748b")
 LIGHT = colors.HexColor("#f1f5f9")
 

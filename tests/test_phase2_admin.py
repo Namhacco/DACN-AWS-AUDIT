@@ -525,7 +525,7 @@ class AdminApiDatabaseTests(unittest.TestCase):
             self.assertTrue(perms.allows(code), code)
 
         # Mot quyen da co + mot quyen moi: cap quyen moi, bo qua quyen da co.
-        response = self.call("post", url, {"permission_codes": ["MANAGE_VPC", "MANAGE_GATEWAYS"]})
+        response = self.call("post", url, {"permission_codes": ["MANAGE_VPC", "VIEW_AWS_RESOURCES"]})
 
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.get_json()["data"]["skipped"], ["MANAGE_VPC"])
@@ -539,8 +539,8 @@ class AdminApiDatabaseTests(unittest.TestCase):
             ({"permission_codes": ["MANAGE_VPC", "MANAGE_VPC"]}, 400),
             ({"permission_codes": ["MANAGE_VPC"] * 31}, 400),
             ({"permission_codes": "MANAGE_VPC"}, 400),
-            ({"permission_codes": ["MANAGE_ELASTIC_IP", "NOT_A_PERMISSION"]}, 404),
-            ({"permission_codes": ["MANAGE_ELASTIC_IP", "VIEW_FINDINGS"],
+            ({"permission_codes": ["EXECUTE_AI_REMEDIATION", "NOT_A_PERMISSION"]}, 404),
+            ({"permission_codes": ["EXECUTE_AI_REMEDIATION", "VIEW_FINDINGS"],
               "region": "ap-southeast-2"}, 400),
         ):
             self.assertEqual(self.call("post", url, body).status_code, status, body)
@@ -548,7 +548,33 @@ class AdminApiDatabaseTests(unittest.TestCase):
         # Lo bi tu choi khong de lai quyen nao (transaction bi huy).
         perms = web_permissions.load_permissions(user_id, "EMPLOYEE", self.real.cursor())
 
-        self.assertFalse(perms.allows("MANAGE_ELASTIC_IP"))
+        self.assertFalse(perms.allows("EXECUTE_AI_REMEDIATION"))
+
+    def test_permissions_of_disabled_actions_are_hidden_and_refused(self):
+
+        catalog = self.call("get", "/api/admin/permissions/catalog").get_json()["data"]
+        codes = {p["code"] for p in catalog["permissions"]}
+
+        disabled = {"MANAGE_ROUTE_TABLES", "MANAGE_NETWORK_ACL", "MANAGE_GATEWAYS",
+                    "MANAGE_ELASTIC_IP", "MANAGE_AWS_TAGS"}
+
+        self.assertFalse(codes & disabled)
+        self.assertTrue({"MANAGE_VPC", "MANAGE_SUBNETS", "MANAGE_SECURITY_GROUPS"} <= codes)
+
+        user_id = self.create_employee()["user_id"]
+        url = f"/api/admin/users/{user_id}/permissions"
+
+        for code in disabled:
+            self.assertEqual(self.call("post", url, {"permission_code": code}).status_code, 400, code)
+
+        # Ca lo bi huy neu co mot quyen da tat.
+        response = self.call("post", url, {"permission_codes": ["MANAGE_VPC", "MANAGE_GATEWAYS"]})
+
+        self.assertEqual(response.status_code, 400)
+
+        perms = web_permissions.load_permissions(user_id, "EMPLOYEE", self.real.cursor())
+
+        self.assertFalse(perms.allows("MANAGE_VPC"))
 
     def test_deny_rule_overrides_role_default(self):
 
@@ -614,7 +640,7 @@ class AdminApiDatabaseTests(unittest.TestCase):
         user_id = self.create_employee()["user_id"]
 
         self.call("post", f"/api/admin/users/{user_id}/permissions",
-                  {"permission_code": "MANAGE_AWS_TAGS"})
+                  {"permission_code": "MANAGE_SUBNETS"})
 
         response = self.call("patch", f"/api/admin/users/{user_id}", {"role": "ADMIN"})
 

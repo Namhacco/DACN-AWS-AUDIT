@@ -480,6 +480,8 @@ class EngineDatabaseTests(unittest.TestCase):
             self.create_revoke()
         self.assertEqual(ctx.exception.status_code, 409)
 
+    # TAG_SET (LOW) da tat tren he thong; bat tam trong test de van kiem tra logic engine.
+    @patch.object(config, "ENABLED_ACTIONS", config.ENABLED_ACTIONS | {"TAG_SET"})
     def test_24_low_risk_auto_approved_by_policy(self):
         item = engine.create_request(self.admin, ADMIN_PERMS, "TAG_SET",
                                      {"resource_id": VPC, "key": "Owner", "value": "dacn"}, "Gắn tag chủ sở hữu VPC")
@@ -535,6 +537,7 @@ class EngineDatabaseTests(unittest.TestCase):
             engine.execute(item["request_id"], self.employee, employee_perms("VIEW_AWS_RESOURCES"))
         self.assertEqual(ctx.exception.status_code, 403)
 
+    @patch.object(config, "ENABLED_ACTIONS", config.ENABLED_ACTIONS | {"TAG_SET"})
     def test_30_ai_requests_need_finding_permission_and_admin(self):
         with self.assertRaises(engine.ChangeError):
             self.create_revoke(source="AI")

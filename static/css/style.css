@@ -5,67 +5,19 @@
     padding: 0;
 }
 
-body {
-    font-family: Arial, sans-serif;
-    background: #f0f4f8;
-    color: #1e293b;
-}
-
 .sidebar {
-    width: 245px;
     height: 100vh;
     position: fixed;
     top: 0;
     left: 0;
-    background: #173457;
     color: white;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
 }
 
-.brand {
-    padding: 30px 22px;
-    border-bottom: 1px solid #34506f;
-}
-
 .brand h2 {
-    font-size: 21px;
     margin-bottom: 8px;
-}
-
-.brand p {
-    font-size: 12px;
-    letter-spacing: 2px;
-    color: #b7cbe0;
-}
-
-.menu-label {
-    padding: 25px 22px 12px;
-    font-size: 11px;
-    color: #9db5cf;
-    letter-spacing: 1px;
-}
-
-.menu {
-    padding: 0 12px;
-}
-
-.menu a,
-.menu span {
-    display: block;
-    padding: 15px 16px;
-    margin-bottom: 5px;
-    border-radius: 6px;
-    text-decoration: none;
-    color: #dbe7f3;
-    font-size: 14px;
-}
-
-.menu a.active {
-    background: #2b5685;
-    color: white;
-    font-weight: bold;
 }
 
 .menu span {
@@ -74,110 +26,37 @@ body {
 
 .sidebar-footer {
     margin-top: auto;
-    padding: 25px 22px;
     color: #9db5cf;
     font-size: 12px;
     line-height: 1.8;
 }
 
 .main-content {
-    margin-left: 245px;
     min-height: 100vh;
 }
 
 .topbar {
-    background: white;
-    padding: 22px 30px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-.topbar h2 {
-    font-size: 20px;
-    color: #173457;
-}
-
-.status {
-    color: #15803d;
-    font-size: 13px;
-    font-weight: bold;
-}
-
-.content {
-    padding: 28px;
-}
-
-.welcome {
-    background: #173457;
-    color: white;
-    border-radius: 10px;
-    padding: 28px;
-    margin-bottom: 25px;
-}
-
-.welcome h1 {
-    font-size: 27px;
-    margin-bottom: 12px;
 }
 
 .welcome p {
-    color: #dbe7f3;
     line-height: 1.6;
-}
-
-.section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 18px;
-    gap: 15px;
-}
-
-.section-header h2 {
-    font-size: 20px;
-}
-
-button {
-    border: none;
-    border-radius: 6px;
-    padding: 12px 18px;
-    background: #2563eb;
-    color: white;
-    font-size: 14px;
-}
-
-button:disabled {
-    background: #94a3b8;
-    cursor: not-allowed;
 }
 
 .cards {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
     margin-bottom: 25px;
 }
 
-.card,
-.panel {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 24px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
-}
-
 .card p {
-    color: #64748b;
-    font-size: 14px;
     margin-bottom: 18px;
 }
 
 .card h2 {
     color: #173457;
-    font-size: 34px;
 }
 
 .card h2.critical {
@@ -188,17 +67,6 @@ button:disabled {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
-}
-
-.panel {
-    margin-bottom: 20px;
-}
-
-.panel h3 {
-    color: #173457;
-    font-size: 17px;
-    padding-bottom: 15px;
-    border-bottom: 1px solid #e2e8f0;
 }
 
 .empty-state {
@@ -247,9 +115,6 @@ button:disabled {
 /* Dashboard data integration */
 
 .data-info {
-    background: #eaf2fc;
-    border-left: 4px solid #2563eb;
-    border-radius: 8px;
     padding: 18px 22px;
     margin-bottom: 25px;
     color: #173457;
@@ -312,8 +177,6 @@ button:disabled {
 }
 
 .note {
-    color: #64748b;
-    font-size: 12px;
     line-height: 1.6;
     margin-top: 15px;
 }
@@ -412,38 +275,14 @@ button:disabled {
 }
 
 .resource-table {
-    width: 100%;
-    border-collapse: collapse;
     font-size: 13px;
 }
 
-.resource-table th {
-    background: #173457;
-    color: white;
-    text-align: left;
-    padding: 14px;
-    white-space: nowrap;
-}
-
 .resource-table td {
-    padding: 14px;
-    border-bottom: 1px solid #e2e8f0;
-    color: #334155;
     overflow-wrap: anywhere;
 }
 
-.resource-table tbody tr:nth-child(even) {
-    background: #f8fafc;
-}
-
-.resource-table tbody tr:hover {
-    background: #eff6ff;
-}
-
 .resource-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 15px;
     margin-top: 20px;
 }
 
@@ -460,20 +299,6 @@ button:disabled {
 
 .resource-filters input {
     flex: 1;
-}
-
-.detail-button {
-    padding: 9px 14px;
-    border: none;
-    border-radius: 5px;
-    background: #2563eb;
-    color: white;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.detail-button:hover {
-    background: #1d4ed8;
 }
 
 #sg-description {
@@ -547,7 +372,6 @@ button:disabled {
 .menu a[href="/alerts"] {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
 }
 
@@ -597,9 +421,7 @@ button:disabled {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #345b85;
     border-radius: 50%;
-    color: white;
 }
 
 .account-avatar svg {
@@ -615,14 +437,12 @@ button:disabled {
 }
 
 .account-info strong {
-    color: #ffffff;
     font-size: 13px;
     font-weight: 600;
     overflow-wrap: anywhere;
 }
 
 .account-info span {
-    color: #b7cbe0;
     font-size: 11px;
 }
 
@@ -637,10 +457,6 @@ button:disabled {
     justify-content: center;
     gap: 9px;
     padding: 10px 12px;
-    background: transparent;
-    border: 1px solid #59738f;
-    border-radius: 6px;
-    color: #dbe7f3;
     font-size: 13px;
     cursor: pointer;
     transition: background 0.2s ease;
@@ -651,17 +467,9 @@ button:disabled {
     height: 18px;
 }
 
-.logout-button:hover {
-    background: #2b5685;
-    border-color: #9db5cf;
-    color: white;
-}
-
 .sidebar-version {
     padding-top: 14px;
     border-top: 1px solid #34506f;
-    color: #9db5cf;
-    font-size: 11px;
     line-height: 1.8;
 }
 
@@ -759,7 +567,6 @@ button:disabled {
     color: #dc2626;
     font-weight: 600;
 }
-
 
 /* AWS AUDIT ENGINE 3.0 - FINDING DETAILS */
 
@@ -906,18 +713,8 @@ button:disabled {
    ================================================== */
 
 /* Admin: xanh dam (giam sat, quan tri). */
-.sidebar.sidebar-admin {
-    background: #173457;
-}
 
 /* Employee: xanh ngoc dam (van hanh) de phan biet ro hai khong gian. */
-.sidebar.sidebar-employee {
-    background: #134e4a;
-}
-
-.sidebar.sidebar-employee .menu a.active {
-    background: #0f766e;
-}
 
 .sidebar.sidebar-employee .brand {
     border-bottom-color: #2a6b66;
@@ -965,10 +762,6 @@ button:disabled {
 
 .status-badge {
     flex-shrink: 0;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: bold;
 }
 
 .status-badge.badge-success {
@@ -1054,26 +847,6 @@ button:disabled {
    PHASE 2 - ADMIN MANAGEMENT UI
    ================================================== */
 
-button {
-    cursor: pointer;
-}
-
-.btn-primary { background: #2563eb; color: white; }
-.btn-primary:hover:not(:disabled) { background: #1d4ed8; }
-
-.btn-secondary { background: #e2e8f0; color: #1e293b; }
-.btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
-
-.btn-danger { background: #dc2626; color: white; }
-.btn-danger:hover:not(:disabled) { background: #b91c1c; }
-
-.btn-warning { background: #d97706; color: white; }
-.btn-warning:hover:not(:disabled) { background: #b45309; }
-
-.btn-small { padding: 7px 12px; font-size: 12px; }
-
-a.detail-button { text-decoration: none; display: inline-block; }
-
 .section-header h3 { margin-top: 0; padding-bottom: 0; }
 
 .status-badge.badge-warning { background: #fef3c7; color: #92400e; }
@@ -1107,18 +880,6 @@ a.detail-button { text-decoration: none; display: inline-block; }
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 13px;
-    color: #475569;
-}
-
-.admin-form input[type="text"],
-.admin-form input[type="number"],
-.admin-form select {
-    padding: 10px 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 6px;
-    font-size: 14px;
-    background: white;
 }
 
 .admin-form input:disabled,
@@ -1135,13 +896,6 @@ a.detail-button { text-decoration: none; display: inline-block; }
     flex-direction: row;
     align-items: center;
     gap: 8px;
-}
-
-.form-actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    align-items: flex-end;
 }
 
 .grant-grid {
@@ -1162,7 +916,6 @@ a.detail-button { text-decoration: none; display: inline-block; }
 
 .pagination-info {
     font-size: 13px;
-    color: #64748b;
 }
 
 /* Tab */
@@ -1188,15 +941,8 @@ a.detail-button { text-decoration: none; display: inline-block; }
 
 /* Modal (dialog) */
 .modal {
-    border: none;
-    border-radius: 12px;
     padding: 0;
     width: min(520px, 92vw);
-    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
-}
-
-.modal::backdrop {
-    background: rgba(15, 23, 42, 0.55);
 }
 
 .modal-body {
@@ -1212,13 +958,6 @@ a.detail-button { text-decoration: none; display: inline-block; }
 
 .modal-body p {
     line-height: 1.6;
-}
-
-.modal-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 6px;
 }
 
 .secret-box {
@@ -1243,7 +982,6 @@ a.detail-button { text-decoration: none; display: inline-block; }
 .toast-host {
     position: fixed;
     right: 20px;
-    bottom: 20px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -1252,12 +990,8 @@ a.detail-button { text-decoration: none; display: inline-block; }
 
 .toast {
     min-width: 260px;
-    max-width: 420px;
     padding: 14px 18px;
-    border-radius: 8px;
     color: white;
-    font-size: 14px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
 .toast-success { background: #15803d; }
@@ -1281,9 +1015,7 @@ a.detail-button { text-decoration: none; display: inline-block; }
 .json-box {
     margin: 0;
     padding: 14px;
-    background: #0f172a;
     color: #e2e8f0;
-    border-radius: 8px;
     font-family: Consolas, "Courier New", monospace;
     font-size: 13px;
     line-height: 1.5;
@@ -1295,7 +1027,6 @@ a.detail-button { text-decoration: none; display: inline-block; }
 
 /* Dong tai nguyen dang duoc chon de dien vao form (Ha tang AWS). */
 tr.row-selected td {
-    background: #dbeafe;
     font-weight: 600;
 }
 
@@ -1303,7 +1034,6 @@ tr.row-selected td {
 .audit-live {
     margin: 0 0 16px;
     padding: 10px 14px;
-    border-radius: 8px;
     font-size: 14px;
     border-left: 4px solid #64748b;
     background: #f1f5f9;
@@ -1471,10 +1201,6 @@ body {
     border-radius: 999px;
     color: var(--blue-400);
     background: rgba(var(--accent2-rgb), 0.16);
-}
-
-.menu-label {
-    display: none;
 }
 
 .menu {

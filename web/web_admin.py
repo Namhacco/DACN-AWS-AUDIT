@@ -24,6 +24,7 @@ from flask import (
 
 from werkzeug.security import generate_password_hash
 
+from aws_management import actions as aws_actions
 from database.database import get_connection
 
 from web.web_access import (
@@ -695,6 +696,19 @@ def reset_password_api(user_id):
 # PERMISSIONS
 # ==================================================
 
+def inactive_permission_codes():
+    """Quyen AWS chi dung cho hanh dong da tat (config.ENABLED_ACTIONS): khong hien, khong cap."""
+
+    used = {action.permission for action in aws_actions.CATALOG.values()}
+    enabled = {
+        action.permission
+        for action in aws_actions.CATALOG.values()
+        if aws_actions.is_enabled(action)
+    }
+
+    return used - enabled
+
+
 @admin_bp.route("/api/admin/permissions/catalog", methods=["GET"])
 @admin_only
 @handle_errors
@@ -703,7 +717,8 @@ def permission_catalog_api():
     with closing(get_connection()) as connection:
         with closing(connection.cursor()) as cursor:
 
-            catalog = load_catalog(cursor)
+            inactive = inactive_permission_codes()
+            catalog = [p for p in load_catalog(cursor) if p["code"] not in inactive]
 
             cursor.execute("SELECT Role, PermissionCode FROM dbo.RolePermissions")
 
@@ -786,8 +801,15 @@ def grant_permission_api(user_id):
                 "Chỉ cấp quyền riêng cho EMPLOYEE (ADMIN đã có toàn quyền).", 409
             )
 
+        inactive = inactive_permission_codes()
+
         # Buoc 1: kiem tra TAT CA quyen truoc khi ghi, de lo sai khong ghi gi.
         for code in codes:
+
+            if code in inactive:
+                raise AdminError(
+                    f"Quyền {code} không còn chức năng nào sử dụng (hành động đã tắt)."
+                )
 
             cursor.execute(
                 "SELECT DisplayName, SupportsScope FROM dbo.Permissions "

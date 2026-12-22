@@ -420,10 +420,6 @@ def roles_required(*roles):
     return decorator
 
 
-admin_required = roles_required("ADMIN")
-employee_required = roles_required("EMPLOYEE")
-
-
 def json_error(message, status_code):
 
     return jsonify({

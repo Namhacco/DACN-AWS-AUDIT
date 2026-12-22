@@ -465,7 +465,7 @@
 
         for (const [category, actions] of Object.entries(groups)) {
             select.append(el("optgroup", { label: category },
-                actions.map((a) => el("option", { value: a.code }, `${a.label} [${Admin.levelLabel(a.risk)}]`))));
+                actions.map((a) => el("option", { value: a.code }, a.label))));
         }
 
         if (!catalog.length) {
