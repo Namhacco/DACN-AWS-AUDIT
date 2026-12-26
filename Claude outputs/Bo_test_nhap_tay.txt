@@ -1,0 +1,189 @@
+BỘ TEST NHẬP TAY - ĐỒ ÁN DACN-AWS-AUDIT
+12 chức năng: VPC, Subnet, Security Group
+============================================================
+
+
+A. AI LÀM GÌ, AI KHÔNG LÀM GÌ
+------------------------------------------------------------
+Trong cả đồ án, AI có 2 việc chính:
+
+1) Phân tích kết quả kiểm toán: với mỗi lỗi (finding) mà Audit
+   Engine đã phát hiện, AI viết nguyên nhân, rủi ro, khuyến nghị.
+   Từ finding có thể tạo yêu cầu Thu hồi Inbound/Outbound Rule
+   (nguồn "AI đề xuất"); tham số lấy từ dữ liệu kiểm toán, không
+   lấy từ văn bản AI viết.
+
+2) Đề xuất phương án sửa khi TẠO yêu cầu sai: Tạo Subnet,
+   Thêm Inbound Rule, Thêm Outbound Rule. Mục F test phần này.
+
+AI không kiểm thử. Bộ test này do người chạy để kiểm thử hệ thống.
+7 chức năng còn lại (Tạo/Xóa VPC, DNS, Public IP, Xóa Subnet,
+Tạo/Xóa Security Group) không dùng AI.
+
+Phân vai của việc 2:
+- Người tạo      : nhập yêu cầu trên form.
+- Safety Check   : code Python, kiểm tra và chặn/cảnh báo. KHÔNG phải AI.
+- Backend        : tính sẵn các phương án an toàn hơn. KHÔNG phải AI.
+- AI (qwen2.5:3b): CHỌN 1 phương án trong danh sách đó và viết
+                   3 mục: Nguyên nhân, Phương án cụ thể, Ảnh hưởng.
+- Bộ luật PA     : code kiểm tra câu trả lời của AI, sai thì loại.
+- ADMIN          : duyệt, từ chối hoặc yêu cầu phương án khác.
+- Execution Engine: gọi AWS và đọc lại để xác minh. KHÔNG phải AI.
+
+AI không gọi AWS, không tự nghĩ ra CIDR, không tự duyệt,
+không tự thực thi.
+
+Câu trả lời ngắn khi hội đồng hỏi:
+"Safety Check phát hiện lỗi, backend tính phương án hợp lệ, AI chọn
+và giải thích, ADMIN quyết định, Execution Engine thực thi."
+
+
+B. QUY ƯỚC
+------------------------------------------------------------
+THỰC THI : gửi -> ADMIN duyệt -> Thực thi.
+           Đạt khi hiện "Thành công - đã xác minh".
+CHẶN     : Safety Check báo BLOCK, không tạo được yêu cầu.
+LỖI NHẬP : báo lỗi ngay, không tạo được yêu cầu.
+TỪ CHỐI  : tạo được yêu cầu nhưng có cảnh báo. ADMIN bấm Từ chối,
+           KHÔNG thực thi.
+[AI]     : ca có thể nhờ AI đề xuất (xem mục F).
+
+Lưu ý:
+- Làm đúng thứ tự 1 -> 12. Mọi ca chạy trên VPC test riêng.
+- Ô lý do cần ít nhất 10 ký tự, ví dụ: Kiem thu chuc nang do an
+- Sau mỗi lần thực thi, bấm "Đọc lại từ AWS".
+- ADMIN tự tạo rồi tự duyệt sẽ có thêm cảnh báo SELF_APPROVAL.
+- AWS mặc định cho 5 VPC mỗi region. Ngày 22/12 đang có 4,
+  nên chỉ tạo thêm được 1.
+
+
+C. VPC VÀ SUBNET
+------------------------------------------------------------
+1. TẠO VPC
+[ ] 1.1  CIDR: abc             Tên: test-vpc
+         -> LỖI NHẬP: CIDR không hợp lệ
+[ ] 1.2  CIDR: 10.200.0.5/16   Tên: test-vpc
+         -> LỖI NHẬP: CIDR không hợp lệ
+[ ] 1.3  CIDR: 10.200.0.0/16   Tên: test-vpc
+         -> THỰC THI
+
+2. BẬT/TẮT DNS CỦA VPC (chọn test-vpc)
+[ ] 2.1  Thuộc tính: hostnames   Bật: true    -> THỰC THI
+[ ] 2.2  Thuộc tính: hostnames   Bật: false   -> THỰC THI
+
+3. TẠO SUBNET (chọn test-vpc)
+[ ] 3.1  CIDR: 10.200.1.0/24   Tên: test-subnet
+         -> THỰC THI
+[ ] 3.2  CIDR: 10.200.1.0/24   Tên: test-trung
+         -> CHẶN: SUBNET_OVERLAP  [AI]
+[ ] 3.3  CIDR: 10.99.0.0/24    Tên: test-ngoai
+         -> CHẶN: SUBNET_OUTSIDE_VPC  [AI]
+[ ] 3.4  CIDR: 10.200.3.0/29   Tên: test-nho
+         -> CHẶN: SUBNET_SIZE  [AI]
+
+4. BẬT/TẮT TỰ GÁN PUBLIC IP (chọn test-subnet)
+[ ] 4.1  Bật: true    -> THỰC THI, HIGH, cảnh báo PUBLIC_SUBNET
+[ ] 4.2  Bật: false   -> THỰC THI, MEDIUM, không cảnh báo
+
+
+D. SECURITY GROUP
+------------------------------------------------------------
+5. TẠO SECURITY GROUP (chọn test-vpc)
+[ ] 5.1  Tên nhóm: test-sg   Mô tả: Nhóm thử nghiệm
+         -> LỖI NHẬP: mô tả không được có dấu tiếng Việt
+[ ] 5.2  Tên nhóm: test-sg   Mô tả: SG test thu cong
+         -> THỰC THI
+
+6. THÊM INBOUND RULE (chọn test-sg)
+[ ] 6.1  tcp   443 - 443     10.200.0.0/16
+         -> THỰC THI
+[ ] 6.2  tcp   443 - 443     10.200.0.0/16
+         -> CHẶN: RULE_EXISTS
+[ ] 6.3  tcp   22 - 22       0.0.0.0/0
+         -> CHẶN: PUBLIC_SENSITIVE_PORT  [AI]
+[ ] 6.4  tcp   8000 - 8010   0.0.0.0/0
+         -> CHẶN: PUBLIC_WIDE_PORT_RANGE  [AI]
+[ ] 6.5  Tất cả (-1)   cổng để trống   0.0.0.0/0
+         -> CHẶN: PUBLIC_ALL_TRAFFIC  [AI]
+[ ] 6.6  tcp   500 - 400     10.200.0.0/16
+         -> LỖI NHẬP: dải cổng không hợp lệ
+[ ] 6.7  tcp   8080 - 8080   0.0.0.0/0
+         -> TỪ CHỐI: PUBLIC_EXPOSURE, HIGH  [AI]
+
+7. THÊM OUTBOUND RULE (chọn test-sg)
+[ ] 7.1  tcp   443 - 443     10.200.0.0/16
+         -> THỰC THI, có thông tin EGRESS_ALREADY_OPEN
+[ ] 7.2  Tất cả (-1)   cổng để trống   0.0.0.0/0
+         -> CHẶN: PUBLIC_ALL_TRAFFIC và RULE_EXISTS  [AI]
+[ ] 7.3  tcp   3306 - 3306   0.0.0.0/0
+         -> TỪ CHỐI: PUBLIC_EXPOSURE, HIGH  [AI]
+
+8. THU HỒI INBOUND RULE (chọn test-sg)
+[ ] 8.1  tcp   444 - 444     10.200.0.0/16
+         -> CHẶN: RULE_NOT_FOUND
+[ ] 8.2  tcp   443 - 443     10.200.0.0/16
+         -> THỰC THI
+
+9. THU HỒI OUTBOUND RULE (chọn test-sg)
+[ ] 9.1  tcp   443 - 443     10.200.1.0/24
+         -> CHẶN: RULE_NOT_FOUND
+[ ] 9.2  tcp   443 - 443     10.200.0.0/16
+         -> THỰC THI
+[ ] 9.3  Tất cả (-1)   cổng để trống   0.0.0.0/0
+         -> THỰC THI
+
+
+E. XÓA VÀ DỌN DẸP
+------------------------------------------------------------
+[ ] 10.1 Xóa VPC: test-vpc
+         -> Cảnh báo VPC_HAS_DEPENDENCIES. Duyệt và thực thi thì
+            THẤT BẠI, vì AWS từ chối khi còn subnet và SG.
+[ ] 10.2 Xóa Security Group: SG tên "default" của test-vpc
+         -> CHẶN: DEFAULT_SECURITY_GROUP
+[ ] 10.3 Xóa Security Group: test-sg
+         -> THỰC THI, HIGH
+[ ] 11.1 Xóa Subnet: test-subnet
+         -> THỰC THI, HIGH
+[ ] 12.1 Xóa VPC: VPC default (172.31.0.0/16)
+         -> CHẶN: DEFAULT_VPC
+            NẾU KHÔNG BỊ CHẶN THÌ DỪNG LẠI NGAY.
+[ ] 12.2 Xóa VPC: test-vpc
+         -> THỰC THI, HIGH
+
+
+F. TEST PHẦN AI
+------------------------------------------------------------
+Cần bật Ollama với model qwen2.5:3b. Làm khi đang chạy mục 3, 6, 7
+(trước khi thu hồi và xóa).
+
+Vị trí nút AI:
+- Ca bị CHẶN (3.2, 3.3, 3.4, 6.3, 6.4, 6.5, 7.2):
+  nút hiện ngay tại trang Hạ tầng AWS.
+- Ca TỪ CHỐI (6.7, 7.3): ADMIN mở yêu cầu ở Trung tâm phê duyệt,
+  bấm "Nhờ AI đề xuất phương án" TRƯỚC khi từ chối.
+
+[ ] AI-1 Ca 3.3 (subnet ngoài VPC)
+         -> AI chọn CIDR nằm trong 10.200.0.0/16 và không trùng
+            10.200.1.0/24. Ví dụ: 10.200.0.0/24
+[ ] AI-2 Ca 3.4 (subnet /29 quá nhỏ)
+         -> AI chọn /28 hoặc /27 trong VPC
+[ ] AI-3 Ca 6.3 (SSH mở ra Internet)
+         -> AI đổi 0.0.0.0/0 thành 10.200.0.0/16 hoặc
+            10.200.1.0/24, giữ nguyên tcp cổng 22
+[ ] AI-4 Ca 6.7 (cổng 8080 mở ra Internet)
+         -> Như AI-3, giữ cổng 8080. Rủi ro HIGH xuống MEDIUM
+[ ] AI-5 Với phương án của AI-3 hoặc AI-4, nếu AI chọn cả VPC:
+         ADMIN yêu cầu phương án khác, nhập lý do:
+         Chỉ mở cho một subnet
+         -> AI phải chọn 10.200.1.0/24
+         (Tối đa 3 lần đề xuất cho mỗi vấn đề.)
+
+Xem xong, chọn "Tự sửa bằng tay" để đóng phương án mà không đổi AWS.
+Nếu duyệt và thực thi phương án subnet, phải xóa subnet đó
+trước ca 12.2.
+
+
+G. KHI ÍT THỜI GIAN DEMO
+------------------------------------------------------------
+Chạy: 1.3 -> 3.1 -> 3.3 (AI-1) -> 5.2 -> 6.1 -> 6.3 (AI-3) -> 6.7
+Dọn : 10.3 -> 11.1 -> 12.2
