@@ -103,6 +103,8 @@ ENDPOINT_POLICY = {
     "settings_page": ADMIN,
     "scheduler_status_api": ADMIN,
     "scheduler_update_api": ADMIN,
+    "safety_mode_api": ADMIN,
+    "safety_mode_update_api": ADMIN,
     "baselines_page": ADMIN,
     "baseline_web.baselines_api": ADMIN,
     "baseline_web.baseline_detail_api": ADMIN,
@@ -136,6 +138,8 @@ ENDPOINT_POLICY = {
     "changes.cancel_api": ALL_ROLES,
     "changes.execute_api": ALL_ROLES,
     "changes.from_finding_api": ALL_ROLES,
+    "changes.posture_api": ALL_ROLES,
+    "changes.from_posture_api": ALL_ROLES,
     "changes.approve_api": ADMIN,
     "changes.reject_api": ADMIN,
     "changes.alerts_api": ADMIN,
@@ -176,6 +180,8 @@ ENDPOINT_PERMISSIONS = {
     "changes.infrastructure_page": "VIEW_AWS_RESOURCES",
     "changes.inventory_api": "VIEW_AWS_RESOURCES",
     "changes.from_finding_api": "EXECUTE_AI_REMEDIATION",
+    "changes.posture_api": "VIEW_AWS_RESOURCES",
+    "changes.from_posture_api": "VIEW_AWS_RESOURCES",
 }
 
 # Khi tai khoan bi bat buoc doi mat khau: chi cho phep cac endpoint nay.

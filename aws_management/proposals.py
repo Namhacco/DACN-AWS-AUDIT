@@ -108,6 +108,7 @@ def _subnet_options(params, reader):
                     str(network),
                     f"Tạo subnet {network} trong VPC {params['vpc_id']} "
                     f"({_usable_hosts(network)} địa chỉ dùng được, {note}, không trùng subnet nào).",
+                    None,
                     None
                 ))
                 found += 1
@@ -156,11 +157,18 @@ def _sg_options(action, params, reader):
     for network, scope, kind in targets:
         if network.version != original.version or network == original or not network.subnet_of(original):
             continue
+        if egress:
+            effect = (f"máy trong Security Group {params['group_id']} kết nối ra được tới máy đích trong "
+                      f"{network} ({scope}) bằng {traffic}; rule này không cho kết nối ra Internet.")
+        else:
+            effect = (f"máy nguồn trong {network} ({scope}) kết nối vào được máy trong Security Group "
+                      f"{params['group_id']} bằng {traffic}; rule này không cho Internet kết nối vào.")
         options.append((
             {**params, "cidr": str(network)},
             str(network),
             f"{direction} {network} ({scope}) cho {traffic}, thay vì {params['cidr']}.",
-            kind
+            kind,
+            effect
         ))
 
     return options, context
@@ -214,7 +222,10 @@ def implementation_plan(action_code, params, account_id=config.AWS_ACCOUNT_ID, r
         ],
         "verification": [
             f"Trang Hạ tầng AWS → tab Security Group Rule: {params['group_id']} có rule {direction} "
-            f"{params['cidr']} ({traffic}) và không có rule tương ứng mở 0.0.0.0/0.",
+            f"{params['cidr']} ({traffic})" + (
+                "; nếu còn rule Outbound mở 0.0.0.0/0 thì tạo yêu cầu Thu hồi Outbound Rule riêng, "
+                "khi đó giới hạn mới có hiệu lực."
+                if egress else " và không có rule tương ứng mở 0.0.0.0/0."),
             status,
             "Sau kiểm toán lại: trang Kiểm toán bảo mật không có finding mở cổng này ra Internet.",
             "Kiểm tra chỉ đọc (PowerShell): aws ec2 describe-security-group-rules --filters "
@@ -267,7 +278,7 @@ def build_options(action, params, reader, exclude=()):
     original_digest = engine.canonical(params)
     options, seen = [], set(exclude)
 
-    for candidate, key, summary, scope in raw:
+    for candidate, key, summary, scope, effect in raw:
         try:
             candidate = A.validate_params(action, candidate)
         except A.ActionValidationError:
@@ -284,7 +295,7 @@ def build_options(action, params, reader, exclude=()):
         if network_model_errors(action, params, candidate, reader):
             continue
         seen.add(digest)
-        options.append({"params": candidate, "key": key, "summary": summary, "scope": scope,
+        options.append({"params": candidate, "key": key, "summary": summary, "scope": scope, "effect": effect,
                         "safety": report})
         if len(options) >= MAX_OPTIONS:
             break

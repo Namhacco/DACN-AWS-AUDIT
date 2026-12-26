@@ -167,6 +167,7 @@ def redirect_to_dashboard(role):
 
 # Dua token CSRF vao moi template (dung cho JS fetch).
 from aws_management import config as aws_scope_config
+from aws_management import safety_mode
 
 
 @app.context_processor
@@ -2012,6 +2013,50 @@ def settings_api():
 def settings_page():
 
     return render_template("settings.html")
+
+
+# Che do demo cua Safety Check (chi ADMIN, tu tat sau thoi han).
+@app.route("/api/settings/safety-mode", methods=["GET"])
+def safety_mode_api():
+
+    return jsonify({"status": "SUCCESS", "data": safety_mode.status()})
+
+
+@app.route("/api/settings/safety-mode", methods=["POST"])
+def safety_mode_update_api():
+
+    if not same_origin_request():
+        return json_error("Nguồn yêu cầu không hợp lệ.", 403)
+
+    payload = request.get_json(silent=True)
+    active = payload.get("active") if isinstance(payload, dict) else None
+
+    if type(active) is not bool:
+        return json_error("Trạng thái chế độ demo không hợp lệ.", 400)
+
+    try:
+        data = (
+            safety_mode.enable(current_user()["username"])
+            if active else safety_mode.disable()
+        )
+    except OSError:
+        app.logger.exception("Safety demo mode error")
+        return json_error("Không thể lưu chế độ demo.", 500)
+
+    log_activity(
+        "SAFETY_DEMO_MODE_ON" if active else "SAFETY_DEMO_MODE_OFF",
+        details={"until": data["until"]},
+        status_code=200
+    )
+
+    return jsonify({
+        "status": "SUCCESS",
+        "message": (
+            "Đã bật chế độ demo." if active
+            else "Đã tắt chế độ demo. Safety Check hoạt động đầy đủ."
+        ),
+        "data": data
+    })
 
 # ==================================================
 # AUTOMATIC AUDIT SCHEDULER

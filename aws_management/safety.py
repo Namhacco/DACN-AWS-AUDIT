@@ -4,6 +4,7 @@ Kết quả gồm các mục {code, level, message}:
 - BLOCK: vi phạm chính sách hoặc sai phạm vi -> KHÔNG được phê duyệt/thực thi, kể cả ADMIN.
 - WARN : rủi ro cần người duyệt xác nhận đã đọc (acknowledge) trước khi phê duyệt.
 - INFO : thông tin tham khảo.
+Ngoại lệ: khi ADMIN bật Chế độ demo (safety_mode), DEMO_RELAXED_CODES chỉ còn là WARN.
 
 Trạng thái hiện tại được đọc bằng Audit identity (READ ONLY). Nếu không đọc được
 (thiếu quyền Describe), hệ thống KHÔNG giả định là an toàn mà sinh cảnh báo STATE_UNVERIFIED.
@@ -17,6 +18,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from aws_management import actions as A
 from aws_management import aws_session
 from aws_management import config
+from aws_management import safety_mode
 
 
 # Cổng quản trị / cơ sở dữ liệu không bao giờ được mở ra Internet.
@@ -30,6 +32,9 @@ SENSITIVE_PORTS = {
 
 # Khoảng cổng rộng hơn mức này ra Internet bị coi là mở quá rộng.
 MAX_PUBLIC_PORT_SPAN = 10
+
+# Luật được chuyển BLOCK -> WARN khi Chế độ demo đang bật (chỉ rule Security Group mở ra Internet).
+DEMO_RELAXED_CODES = frozenset({"PUBLIC_ALL_TRAFFIC", "PUBLIC_SENSITIVE_PORT", "PUBLIC_WIDE_PORT_RANGE"})
 
 COSTLY_ACTIONS = {"NAT_CREATE", "EIP_ALLOCATE"}
 
@@ -177,6 +182,15 @@ def _check_existence(report, reader, action, params):
                 )
 
 
+def _apply_demo_mode(report):
+    """Chế độ demo: BLOCK mở ra Internet -> WARN, người duyệt vẫn phải xác nhận từng cảnh báo."""
+    relaxed = [i for i in report.items if i["level"] == "BLOCK" and i["code"] in DEMO_RELAXED_CODES]
+    if relaxed and safety_mode.is_active():
+        for item in relaxed:
+            item["level"] = "WARN"
+            item["message"] += " (Chế độ demo đang bật: chỉ cảnh báo, hãy thu hồi rule sau khi demo.)"
+
+
 def _check_security_group_rule(report, action, params):
     if not action.code.startswith("SG_AUTHORIZE"):
         return
@@ -289,6 +303,22 @@ def _rule_matches(entry, params):
     return params["cidr"] in cidrs
 
 
+def _open_egress_covers(entry, params):
+    """True nếu rule Outbound đang có đã mở lưu lượng của yêu cầu ra toàn bộ Internet."""
+    public = "::/0" if ":" in params["cidr"] else "0.0.0.0/0"
+    cidrs = [r.get("CidrIp") for r in entry.get("IpRanges", [])]
+    cidrs += [r.get("CidrIpv6") for r in entry.get("Ipv6Ranges", [])]
+    if public not in cidrs:
+        return False
+    if entry.get("IpProtocol") == "-1":
+        return True
+    return (
+        params["protocol"] in ("tcp", "udp") and entry.get("IpProtocol") == params["protocol"]
+        and entry.get("FromPort", 65536) <= params["from_port"]
+        and params["to_port"] <= entry.get("ToPort", -1)
+    )
+
+
 def _check_protected(report, reader, action, params):
     code = action.code
 
@@ -301,6 +331,13 @@ def _check_protected(report, reader, action, params):
                 report.block("RULE_NOT_FOUND", "Rule cần thu hồi không tồn tại trên Security Group.")
             if code.startswith("SG_AUTHORIZE") and exists:
                 report.block("RULE_EXISTS", "Rule này đã tồn tại trên Security Group.")
+            if code == "SG_AUTHORIZE_EGRESS" and params["cidr"] not in A.PUBLIC_CIDRS \
+                    and any(_open_egress_covers(entry, params) for entry in group.get(key, [])):
+                report.info(
+                    "EGRESS_ALREADY_OPEN",
+                    "Security Group đang có rule Outbound mở lưu lượng này ra toàn bộ Internet, nên thêm rule hẹp "
+                    "chưa giới hạn được gì. Muốn giới hạn thật, phải thu hồi rule mở rộng đó bằng yêu cầu riêng."
+                )
 
     if code == "VPC_DELETE":
         vpc = reader.get("vpc", params["vpc_id"])
@@ -390,6 +427,7 @@ def run_safety_check(action, params, *, source="MANUAL", reader=None, requester_
         report.block("WRONG_REGION", f"Chỉ được thao tác tại region {config.AWS_REGION}.")
 
     _check_security_group_rule(report, action, params)
+    _apply_demo_mode(report)
 
     if reader is None:
         _check_subnet_cidr(report, None, action, params)

@@ -21,10 +21,10 @@ AUTO_REAUDIT_AFTER_CHANGE = True
 
 FORBIDDEN_PROFILES = frozenset({"default"})
 
-# Hanh dong duoc BAT tren he thong (giao dien + backend): chi nhom VPC (gom DNS),
-# Subnet va Security Group (rule inbound/outbound). Route Table, NACL, Internet/NAT
-# Gateway, Elastic IP va Tag van con dinh nghia trong actions.CATALOG nhung bi tu choi
-# o backend (tao, duyet, thuc thi). Muon bat lai: them ma vao danh sach nay.
+# Hanh dong duoc BAT tren he thong (giao dien + backend): nhom VPC (gom DNS),
+# Subnet, Security Group (rule inbound/outbound) va cac hanh dong SUA ma bo quet tai nguyen mang
+# (audit.network_posture) de xuat cho Route Table, NACL, Gateway, Elastic IP. Cac hanh dong con lai
+# trong actions.CATALOG bi tu choi o backend (tao, duyet, thuc thi). Muon bat: them ma vao day.
 ENABLED_ACTIONS = frozenset({
     # VPC
     "VPC_CREATE", "VPC_SET_DNS", "VPC_DELETE",
@@ -34,6 +34,8 @@ ENABLED_ACTIONS = frozenset({
     "SG_CREATE", "SG_DELETE",
     "SG_AUTHORIZE_INGRESS", "SG_REVOKE_INGRESS",   # inbound
     "SG_AUTHORIZE_EGRESS", "SG_REVOKE_EGRESS",     # outbound
+    # Sua loi do bo quet tai nguyen mang phat hien
+    "RT_DELETE_ROUTE", "NACL_DELETE_ENTRY", "IGW_DELETE", "NAT_DELETE", "EIP_RELEASE",
 })
 
 PURPOSES = {

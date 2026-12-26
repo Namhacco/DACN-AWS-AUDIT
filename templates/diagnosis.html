@@ -41,7 +41,8 @@
                 </p>
             </div>
 
-            <div class="data-info">
+            <details class="data-info">
+                <summary>Thông tin kỹ thuật của lần kiểm toán</summary>
 
                 <p>Nguồn: Snapshot AWS (LIVE)</p>
 
@@ -73,11 +74,10 @@
                     <strong id="ai-ground-truth-version">--</strong>
                 </p>
 
+            </details>
                 <p id="diagnosis-error" class="error-text"></p>
 
-            </div>
-
-            <div class="cards">
+            <div class="cards cards-compact">
 
                 <div class="card">
                     <p>Tổng kết quả phân tích</p>
@@ -85,7 +85,7 @@
                 </div>
 
                 <div class="card">
-                    <p>Đạt yêu cầu</p>
+                    <p>Nội dung AI đạt kiểm chứng</p>
                     <h2 id="ai-pass" style="color:#16a34a">--</h2>
                 </div>
 
@@ -100,41 +100,16 @@
                 </div>
 
                 <div class="card">
-                    <p>Tỷ lệ đạt yêu cầu</p>
+                    <p>Tỷ lệ nội dung AI đạt</p>
                     <h2 id="ai-rate">--</h2>
                 </div>
 
                 <div class="card"
                      id="context-review-card" hidden>
-                    <p>Context Review</p>
+                    <p>Cần xét ngữ cảnh</p>
                     <h2 id="context-review-count"
                         style="color:#ca8a04">--</h2>
                 </div>
-
-            </div>
-
-            <div class="panel resource-panel">
-
-                <h3>Vai trò của AI trong hệ thống</h3>
-
-                <p class="diagnosis-text">
-                    AI hỗ trợ giải thích sai lệch cấu hình,
-                    phân tích nguy cơ và đề xuất biện pháp xử lý.
-                    Mức độ và điểm rủi ro được xác định bởi
-                    bộ quy tắc kiểm toán, không phải do AI tự quyết định.
-                </p>
-
-                <p class="diagnosis-text"
-                   id="risk-model-note" hidden></p>
-
-                <p class="diagnosis-text"
-                   id="context-review-note" hidden></p>
-
-                <p class="finding-warning">
-                    Nội dung AI cần được kiểm chứng trước khi áp dụng.
-                    Kết quả PASS không bảo đảm nội dung chính xác tuyệt đối.
-                    Hệ thống không tự động thay đổi cấu hình AWS.
-                </p>
 
             </div>
 
@@ -150,7 +125,7 @@
 
                     <select id="ai-filter">
                         <option value="">Tất cả kết quả</option>
-                        <option value="PASS">Đạt yêu cầu</option>
+                        <option value="PASS">AI đạt kiểm chứng</option>
                         <option value="REVIEW">Cần xem xét</option>
                         <option value="FAIL">Không đạt</option>
                     </select>
@@ -170,7 +145,7 @@
                                 <th>Rule bị phân tích</th>
                                 <th>Dịch vụ</th>
                                 <th>Điểm rủi ro</th>
-                                <th>Kiểm chứng AI</th>
+                                <th>Nội dung AI</th>
                                 <th>Chi tiết</th>
                             </tr>
                         </thead>
@@ -186,7 +161,10 @@
             <div class="panel resource-panel"
                  id="diagnosis-detail" hidden>
 
-                <h3 id="detail-title"></h3>
+                <div class="section-header">
+                    <h3 id="detail-title"></h3>
+                    {% if can('VIEW_FINDINGS') %}<a class="btn-secondary" id="open-finding" href="/findings">Xem cách sửa lỗi này</a>{% endif %}
+                </div>
 
                 <div class="finding-detail-info">
 
@@ -231,22 +209,22 @@
                     </p>
 
                     <p id="detail-severity-row" hidden>
-                        Severity:
+                        Mức độ:
                         <strong id="detail-severity"></strong>
                     </p>
 
                     <p id="detail-context-row" hidden>
-                        Context Review:
+                        Cần xét ngữ cảnh:
                         <strong id="detail-context-review"></strong>
                     </p>
 
                     <p id="detail-risk-model-row" hidden>
-                        Risk Model:
+                        Mô hình điểm:
                         <strong id="detail-risk-model"></strong>
                     </p>
 
                     <p id="detail-assessment-row" hidden>
-                        Assessment Status:
+                        Trạng thái đánh giá:
                         <strong id="detail-assessment-status"></strong>
                     </p>
 
@@ -286,12 +264,38 @@
                 </p>
 
                 <strong id="detail-ai-status"></strong>
+                <p class="note">Chỉ đánh giá bài viết của AI, không phải đánh giá cấu hình AWS.</p>
 
                 <ul id="detail-reasons"></ul>
 
                 <p class="finding-warning">
                     Người quản trị cần đánh giá khuyến nghị
                     trước khi thực hiện thay đổi trên AWS.
+                </p>
+
+            </div>
+
+            <div class="panel resource-panel">
+
+                <h3>Vai trò của AI trong hệ thống</h3>
+
+                <p class="diagnosis-text">
+                    AI hỗ trợ giải thích sai lệch cấu hình,
+                    phân tích nguy cơ và đề xuất biện pháp xử lý.
+                    Mức độ và điểm rủi ro được xác định bởi
+                    bộ quy tắc kiểm toán, không phải do AI tự quyết định.
+                </p>
+
+                <p class="diagnosis-text"
+                   id="risk-model-note" hidden></p>
+
+                <p class="diagnosis-text"
+                   id="context-review-note" hidden></p>
+
+                <p class="finding-warning">
+                    Nội dung AI cần được kiểm chứng trước khi áp dụng.
+                    "Đạt" nghĩa là bài viết của AI khớp dữ liệu, không có nghĩa cấu hình AWS đã an toàn.
+                    Hệ thống không tự động thay đổi cấu hình AWS.
                 </p>
 
             </div>

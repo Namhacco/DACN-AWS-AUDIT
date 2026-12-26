@@ -96,7 +96,7 @@ const Admin = (() => {
 
         host.append(item);
 
-        setTimeout(() => item.remove(), 5000);
+        setTimeout(() => item.remove(), type === "error" ? 9000 : 5000);
     }
 
     /**
@@ -175,6 +175,7 @@ const Admin = (() => {
         NACL_PUBLIC_SENSITIVE: "NACL mở cổng nhạy cảm ra Internet",
         SUBNET_SIZE: "Kích thước subnet không hợp lệ",
         SUBNET_OUTSIDE_VPC: "Subnet nằm ngoài dải VPC",
+        EGRESS_ALREADY_OPEN: "Outbound đang mở rộng sẵn",
         SUBNET_OVERLAP: "Subnet trùng dải với subnet khác",
         // Cảnh báo (WARN)
         STATE_UNVERIFIED: "Chưa xác minh được trạng thái AWS",
@@ -233,6 +234,41 @@ const Admin = (() => {
             block("Cách kiểm tra lại sau khi thực thi", list("ul", plan.verification), "Hệ thống"));
     }
 
+    // ---------- Hiển thị tham số thay đổi cho người đọc (dữ liệu gửi backend không đổi) ----------
+
+    const PARAM_LABELS = {
+        vpc_id: "VPC", subnet_id: "Subnet", group_id: "Security Group", route_table_id: "Route Table",
+        network_acl_id: "Network ACL", internet_gateway_id: "Internet Gateway", nat_gateway_id: "NAT Gateway",
+        allocation_id: "Elastic IP", network_interface_id: "Network Interface", association_id: "Liên kết",
+        target_id: "Đích đến", resource_id: "Tài nguyên", availability_zone: "Availability Zone",
+        protocol: "Giao thức", from_port: "Từ cổng", to_port: "Đến cổng", cidr: "Dải IP",
+        destination_cidr: "Dải IP đích", description: "Mô tả", name: "Tên", group_name: "Tên nhóm",
+        egress: "Chiều", rule_number: "Số thứ tự rule", rule_action: "Cho phép / chặn",
+        attribute: "Thuộc tính", enabled: "Bật", key: "Khóa", value: "Giá trị"
+    };
+
+    function paramText(name, value) {
+        if (name === "egress") return value === true || value === "true" ? "Đi ra (Outbound)" : "Đi vào (Inbound)";
+        if (typeof value === "boolean") return value ? "Có" : "Không";
+        if (name === "protocol" && String(value) === "-1") return "Tất cả giao thức và cổng";
+        if (value === "0.0.0.0/0" || value === "::/0") return `${value} (toàn bộ Internet)`;
+        return typeof value === "object" ? JSON.stringify(value) : String(value);
+    }
+
+    function paramRows(parameters) {
+        const order = Object.keys(PARAM_LABELS);
+        const rank = (name) => (order.includes(name) ? order.indexOf(name) : order.length);
+        return Object.entries(parameters || {})
+            .sort(([a], [b]) => rank(a) - rank(b))
+            .filter(([, value]) => value !== null && value !== undefined && value !== "")
+            .flatMap(([name, value]) => [el("dt", {}, PARAM_LABELS[name] || name), el("dd", {}, paramText(name, value))]);
+    }
+
+    /** Liên kết chỉ hiện khi menu của người dùng có trang đó (backend vẫn kiểm tra quyền). */
+    function pageLink(href, label) {
+        return document.querySelector(`.menu a[href="${href}"]`) ? el("a", { href }, label) : null;
+    }
+
     // ---------- Theo dõi kiểm toán nền (kể cả kiểm toán lại tự động sau thay đổi AWS) ----------
 
     let auditTimer = null;
@@ -270,12 +306,14 @@ const Admin = (() => {
                 box.hidden = false;
                 box.className = "audit-live audit-live-success";
                 box.textContent = `✓ Kiểm toán gần nhất${trigger} hoàn tất lúc ${formatTime(state.finished_at)} – ` +
-                    `Findings, Dashboard và cảnh báo đã cập nhật (Run ${state.run_id}).`;
+                    "các phát hiện và cảnh báo đã cập nhật. ";
+                const link = pageLink("/findings", "Xem tại Kiểm toán bảo mật →");
+                if (link) box.append(link);
             } else if (state.status === "FAILED") {
                 box.hidden = false;
                 box.className = "audit-live audit-live-failed";
                 box.textContent = `✗ Kiểm toán gần nhất${trigger} thất bại: ${state.message}. ` +
-                    "Findings vẫn giữ kết quả của lần kiểm toán thành công trước đó.";
+                    "Danh sách phát hiện vẫn giữ kết quả của lần kiểm toán thành công trước đó.";
             } else {
                 box.hidden = true;
             }
@@ -292,6 +330,6 @@ const Admin = (() => {
     }
 
     return { api, el, formatTime, toast, confirmAction, renderPagination, setLoading,
-        safetyLabel, levelLabel, safetyItem, watchAudit, proposalPlan };
+        safetyLabel, levelLabel, safetyItem, watchAudit, proposalPlan, paramRows, pageLink };
 
 })();

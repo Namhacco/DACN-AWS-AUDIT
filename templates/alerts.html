@@ -46,7 +46,8 @@
 
             </div>
 
-            <div class="data-info">
+            <details class="data-info">
+                <summary>Thông tin về nguồn cảnh báo</summary>
 
                 <p>
                     Nguồn dữ liệu:
@@ -58,24 +59,13 @@
                     phát hiện có mức độ CRITICAL và HIGH.
                 </p>
 
-                <p class="diagnosis-text">
-                    Engine 2.0: Legacy rule-based risk.
-                    Engine 3.0: Calculated risk model
-                    (PROVISIONAL) for newly generated alerts.
-                </p>
+                <p>Cảnh báo cũ giữ nguyên mức độ và nội dung tại thời điểm được tạo.</p>
 
-                <p class="diagnosis-text">
-                    Historical alert severity and message
-                    are preserved. Audit run versions do not
-                    retroactively change the alert risk basis.
-                </p>
-
+            </details>
                 <p id="alerts-error"
                    class="error-text"></p>
 
-            </div>
-
-            <div class="cards">
+            <div class="cards cards-compact">
 
                 <div class="card">
                     <p>Tổng cảnh báo</p>
@@ -257,6 +247,8 @@
                    class="diagnosis-text"
                    style="white-space:pre-wrap;
                           overflow-wrap:anywhere"></p>
+
+                {% if can('VIEW_FINDINGS') %}<a class="btn-primary" id="open-finding" href="/findings">Xem phát hiện và cách sửa</a>{% endif %}
 
                 <button type="button"
                         id="acknowledge-button"

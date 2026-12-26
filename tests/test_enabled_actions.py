@@ -16,12 +16,13 @@ EXPECTED = {
     "SUBNET_CREATE", "SUBNET_SET_PUBLIC_IP", "SUBNET_DELETE",
     "SG_CREATE", "SG_DELETE", "SG_AUTHORIZE_INGRESS", "SG_REVOKE_INGRESS",
     "SG_AUTHORIZE_EGRESS", "SG_REVOKE_EGRESS",
+    "RT_DELETE_ROUTE", "NACL_DELETE_ENTRY", "IGW_DELETE", "NAT_DELETE", "EIP_RELEASE",
 }
 
 
 class EnabledActionsTests(unittest.TestCase):
 
-    def test_enabled_set_is_vpc_subnet_sg(self):
+    def test_enabled_set_is_exactly_expected(self):
         self.assertEqual(set(config.ENABLED_ACTIONS), EXPECTED)
         self.assertTrue(EXPECTED <= set(A.CATALOG))
 

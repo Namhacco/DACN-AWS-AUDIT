@@ -249,8 +249,9 @@ LUAT_AI = (
           "Mục 'Phương án cụ thể' phải ghi đúng CIDR của phương án đã chọn và không nêu CIDR phương án khác.",
           "LOẠI", "Chọn phương án 1 (10.0.0.0/24) nhưng giải thích về 10.0.2.0/24."),
     _luat("PA-07", _PA, "Đúng chiều Inbound/Outbound",
-          "Rule Inbound không được mô tả là lưu lượng đi ra/outbound và ngược lại.",
-          "LOẠI", "Rule Outbound nhưng viết 'chỉ cho lưu lượng đi vào từ VPC'."),
+          "Rule Inbound không được mô tả là lưu lượng đi ra/outbound và ngược lại. Inbound: CIDR là nguồn; "
+          "Outbound: CIDR là đích, không được mô tả thành nơi xuất phát.",
+          "LOẠI", "Rule Outbound nhưng viết 'chỉ máy trong subnet mới được kết nối'."),
     _luat("PA-08", _PA, "Đúng giao thức và cổng",
           "Rule chỉ được nói đúng giao thức (TCP/UDP/ICMP) và cổng trong dải của rule; rule -1 không có "
           "cổng; subnet không có cổng/giao thức.",

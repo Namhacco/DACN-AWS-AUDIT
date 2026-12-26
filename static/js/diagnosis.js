@@ -9,7 +9,7 @@ let diagnosisData = null;
 
 // Ánh xạ trạng thái kiểm chứng AI sang nhãn, màu sắc và thứ tự ưu tiên hiển thị
 const aiLabels = {
-    PASS: "Đạt yêu cầu",
+    PASS: "Đạt kiểm chứng",
     REVIEW: "Cần xem xét",
     FAIL: "Không đạt"
 };
@@ -230,7 +230,7 @@ function renderSummary() {
 
         setText(
             "context-review-note",
-            "AI REVIEW: c\u1ea7n xem x\u00e9t n\u1ed9i dung AI. Context Review: c\u1ea7n \u0111\u00e1nh gi\u00e1 ng\u1eef c\u1ea3nh v\u1eadn h\u00e0nh AWS."
+            "\"C\u1ea7n xem x\u00e9t\": b\u00e0i vi\u1ebft c\u1ee7a AI ch\u01b0a ch\u1eafc \u0111\u00fang. \"C\u1ea7n x\u00e9t ng\u1eef c\u1ea3nh\": c\u1ea7n \u0111\u00e1nh gi\u00e1 ng\u1eef c\u1ea3nh v\u1eadn h\u00e0nh AWS."
         );
 
     } else {
@@ -404,6 +404,9 @@ function showDiagnosis(f) {
 
     setText("detail-id", f.finding_id);
 
+    const findingLink = document.getElementById("open-finding");
+    if (findingLink) findingLink.href = `/findings#${encodeURIComponent(f.finding_id)}`;
+
     setText("detail-group", f.group_id);
 
     setText("detail-vpc", f.vpc_id);
@@ -531,7 +534,7 @@ function showDiagnosis(f) {
         const li = document.createElement("li");
 
         li.textContent =
-            "Không phát hiện sai lệch theo các quy tắc kiểm chứng.";
+            "Bài viết của AI khớp với dữ liệu kiểm toán.";
 
         reasons.appendChild(li);
 

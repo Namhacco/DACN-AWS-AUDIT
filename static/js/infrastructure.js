@@ -13,7 +13,7 @@
         subnets: [["id", "Subnet ID"], ["name", "Tên"], ["vpc_id", "VPC"], ["cidr", "CIDR"], ["az", "AZ"], ["map_public_ip", "Public IP"]],
         route_tables: [["id", "Route Table"], ["vpc_id", "VPC"], ["main", "Main"], ["subnets", "Subnets"], ["routes", "Routes"]],
         security_groups: [["id", "Group ID"], ["name", "Tên"], ["vpc_id", "VPC"], ["inbound", "Inbound"], ["outbound", "Outbound"]],
-        security_group_rules: [["id", "Rule ID"], ["group_id", "Group"], ["egress", "Outbound"], ["protocol", "Giao thức"], ["from_port", "Từ"], ["to_port", "Đến"], ["cidr", "CIDR"]],
+        security_group_rules: [["id", "Rule ID"], ["group_id", "Group"], ["egress", "Chiều"], ["protocol", "Giao thức"], ["from_port", "Từ"], ["to_port", "Đến"], ["cidr", "CIDR"]],
         network_acls: [["id", "NACL"], ["vpc_id", "VPC"], ["is_default", "Default"], ["subnets", "Subnets"], ["entries", "Rules"]],
         internet_gateways: [["id", "IGW"], ["name", "Tên"], ["attachments", "Attach"]],
         nat_gateways: [["id", "NAT"], ["vpc_id", "VPC"], ["subnet_id", "Subnet"], ["state", "Trạng thái"], ["public_ips", "Public IP"]],
@@ -34,6 +34,15 @@
             return value.join(", ");
         }
         return String(value);
+    }
+
+    /** Ô trong bảng: rule Security Group đọc được ngay, không phải đoán "Có/Không" hay "-1". */
+    function cellText(type, key, row) {
+        if (type === "security_group_rules") {
+            if (key === "egress") return row.egress ? "Đi ra" : "Đi vào";
+            if (String(row.protocol) === "-1" && ["protocol", "from_port", "to_port"].includes(key)) return "Tất cả";
+        }
+        return display(row[key]);
     }
 
     function renderTabs() {
@@ -85,14 +94,26 @@
             return;
         }
 
-        for (const row of item.items) {
+        const query = document.getElementById("inventory-search").value.trim().toLowerCase();
+        const rows = item.items.filter((row) => !query ||
+            [row.name, row.description, ...columns.map(([key]) => cellText(currentType, key, row))]
+                .join(" ").toLowerCase().includes(query));
+
+        if (!rows.length) {
+            body.append(el("tr", {}, el("td", { colspan: columns.length + (selectable ? 1 : 0) },
+                `Không có dòng nào khớp "${query}" trong mục ${item.label}.`)));
+        }
+
+        for (const row of rows) {
             body.append(el("tr", { class: row.id === selectedId ? "row-selected" : null },
-                columns.map(([key]) => el("td", {}, display(row[key]))),
+                columns.map(([key]) => el("td", {}, cellText(currentType, key, row))),
                 selectable ? el("td", {}, el("button", {
                     type: "button", class: "btn-secondary btn-small",
-                    title: "Điền tài nguyên này vào form Tạo yêu cầu thay đổi",
+                    title: currentType === "security_group_rules"
+                        ? "Mở form với rule này điền sẵn; chưa thu hồi ngay"
+                        : "Điền tài nguyên này vào form Tạo yêu cầu thay đổi",
                     onclick: () => selectResource(currentType, row)
-                }, "Chọn")) : null));
+                }, currentType === "security_group_rules" ? "Thu hồi" : "Chọn")) : null));
         }
     }
 
@@ -311,6 +332,115 @@
             options.map((o) => el("option", { value: o.value }, o.label)));
     }
 
+    const PLACEHOLDERS = {
+        cidr: "Ví dụ 203.0.113.5/32 (một máy) hoặc 0.0.0.0/0 (toàn bộ Internet)",
+        cidr4: "Ví dụ 10.0.1.0/24",
+        sg_text: "Chữ không dấu, AWS không nhận tiếng Việt có dấu"
+    };
+
+    // ---------- Gợi ý tại chỗ cho rule Security Group (chỉ hiển thị, backend vẫn kiểm tra) ----------
+
+    const SG_ACTIONS = {
+        SG_AUTHORIZE_INGRESS: ["Mở", "in"], SG_AUTHORIZE_EGRESS: ["Mở", "out"],
+        SG_REVOKE_INGRESS: ["Đóng", "in"], SG_REVOKE_EGRESS: ["Đóng", "out"]
+    };
+
+    const SERVICES = [
+        ["SSH", 22], ["RDP", 3389], ["MySQL", 3306], ["PostgreSQL", 5432],
+        ["SQL Server", 1433], ["HTTP", 80], ["HTTPS", 443]
+    ];
+
+    /** Phân tích CIDR IPv4: null nếu sai định dạng. */
+    function parseCidr4(text) {
+        const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/.exec(text);
+        if (!match) return null;
+        const parts = match.slice(1).map(Number);
+        if (parts.slice(0, 4).some((n) => n > 255) || parts[4] > 32) return null;
+        const size = 2 ** (32 - parts[4]);
+        const address = parts.slice(0, 4).reduce((sum, n) => sum * 256 + n, 0);
+        const first = Math.floor(address / size) * size;
+        const dotted = (n) => [24, 16, 8, 0].map((bit) => Math.floor(n / 2 ** bit) % 256).join(".");
+        return { prefix: parts[4], size, exact: address === first, first: dotted(first), last: dotted(first + size - 1) };
+    }
+
+    /** Trả về [nội dung, có phải cảnh báo]. */
+    function cidrHint(text) {
+        if (!text) return ["", false];
+        if (text === "0.0.0.0/0" || text === "::/0") return ["Toàn bộ Internet: bất kỳ ai cũng nằm trong dải này.", true];
+        if (text.includes(":")) return ["", false];
+        const cidr = parseCidr4(text);
+        if (!cidr) return ["Chưa đúng định dạng. Cần dạng địa chỉ/số, ví dụ 203.0.113.5/32.", true];
+        if (!cidr.exact) return [`Địa chỉ đầu dải chưa đúng, hệ thống sẽ từ chối. Dùng ${cidr.first}/${cidr.prefix}.`, true];
+        const range = cidr.size === 1 ? "Chỉ một địa chỉ IP."
+            : `Từ ${cidr.first} đến ${cidr.last} (${cidr.size.toLocaleString("vi-VN")} địa chỉ).`;
+        return text.startsWith("0.0.0.0/")
+            ? [`${range} Đây KHÔNG phải toàn bộ Internet; toàn bộ Internet là 0.0.0.0/0.`, true]
+            : [range, false];
+    }
+
+    function selectedAction() {
+        return catalog.find((a) => a.code === document.getElementById("action-type").value);
+    }
+
+    /** Cập nhật ô cổng, giải thích CIDR và câu tóm tắt theo giá trị đang nhập. */
+    function syncForm() {
+        const action = selectedAction();
+        const summary = document.getElementById("change-summary");
+        summary.hidden = true;
+        if (!action) return;
+
+        for (const field of action.fields) {
+            const hint = document.getElementById(`hint-${field.name}`);
+            if (!hint) continue;
+            const [text, warn] = cidrHint(value(field.name).trim());
+            hint.textContent = text;
+            hint.classList.toggle("field-hint-warn", warn);
+        }
+
+        const sg = SG_ACTIONS[action.code];
+        if (!sg) return;
+
+        const allTraffic = value("protocol") === "-1";
+        for (const name of ["from_port", "to_port"]) {
+            const node = document.getElementById(`field-${name}`);
+            if (allTraffic) node.value = "";
+            node.closest("label").hidden = allTraffic;
+        }
+
+        const [verb, direction] = sg;
+        const group = value("group_id");
+        const cidr = value("cidr").trim();
+        const from = value("from_port");
+        const to = value("to_port") || from;
+        const ports = allTraffic ? "mọi cổng" : from ? `${value("protocol")} ${from === to ? from : `${from}-${to}`}` : "";
+        const place = cidr === "0.0.0.0/0" || cidr === "::/0" ? "toàn bộ Internet" : cidr;
+
+        summary.textContent = group && ports && place
+            ? (direction === "in"
+                ? `Tóm tắt: ${verb} đường cho ${place} truy cập VÀO ${group}, ${ports}.`
+                : `Tóm tắt: ${verb} đường cho ${group} đi RA ${place}, ${ports}.`)
+            : (direction === "in"
+                ? "Inbound là chiều bên ngoài truy cập VÀO máy chủ, ví dụ cho người khác kết nối MySQL hoặc RDP."
+                : "Outbound là chiều máy chủ đi RA ngoài. Muốn mở cổng để bên ngoài truy cập vào, hãy chọn hành động Inbound.");
+        summary.hidden = false;
+    }
+
+    /** Ô "Điền nhanh theo dịch vụ" cho hai hành động thêm rule. */
+    function renderServicePicker(action) {
+        if (!["SG_AUTHORIZE_INGRESS", "SG_AUTHORIZE_EGRESS"].includes(action.code)) return;
+        const select = selectInput("picker-service",
+            SERVICES.map(([name, port]) => ({ value: port, label: `${name} (${port})` })), false);
+        select.addEventListener("change", () => {
+            if (!select.value) return;
+            setValue("protocol", "tcp");
+            setValue("from_port", select.value);
+            setValue("to_port", select.value);
+            syncForm();
+        });
+        document.getElementById("field-protocol").closest("label")
+            .before(el("label", {}, "Điền nhanh theo dịch vụ (không bắt buộc)", select));
+    }
+
     function fieldInput(field, action) {
         const id = `field-${field.name}`;
         let input;
@@ -319,18 +449,23 @@
         if (field.kind === "choice") {
             input = el("select", { id }, field.choices.map((c) => el("option", { value: c }, c === "-1" ? "Tất cả (-1)" : c)));
         } else if (field.kind === "bool") {
-            input = el("select", { id }, el("option", { value: "false" }, "false"), el("option", { value: "true" }, "true"));
+            input = el("select", { id }, ...(field.name === "egress"
+                ? [el("option", { value: "false" }, "Đi vào (Inbound)"), el("option", { value: "true" }, "Đi ra (Outbound)")]
+                : [el("option", { value: "false" }, "Không"), el("option", { value: "true" }, "Có")]));
         } else if (Array.isArray(options)) {
             input = selectInput(id, options, field.required);
         } else {
             input = el("input", {
                 id, type: ["port", "rule_number"].includes(field.kind) ? "number" : "text",
                 required: field.required,
-                placeholder: options === null ? "Inventory chưa sẵn sàng – nhập ID" : ""
+                placeholder: options === null ? "Chưa đọc được danh sách từ AWS, hãy nhập ID" : PLACEHOLDERS[field.kind] || ""
             });
         }
 
-        return el("label", {}, `${field.label}${field.required ? " *" : ""}`, input);
+        const label = field.name === "egress" ? "Chiều" : field.label;
+        const hint = ["cidr", "cidr4"].includes(field.kind)
+            ? el("span", { class: "field-hint", id: `hint-${field.name}`, "aria-live": "polite" }) : null;
+        return el("label", {}, `${label}${field.required ? " *" : ""}`, input, hint);
     }
 
     // ---------- Chọn rule / route / NACL entry có sẵn (cho hành động thu hồi / xóa) ----------
@@ -405,7 +540,7 @@
         if (!picker) return;
 
         const select = selectInput("picker-existing", picker.options, false);
-        select.addEventListener("change", () => picker.apply(select.value));
+        select.addEventListener("change", () => { picker.apply(select.value); syncForm(); });
         const label = el("label", { id: "existing-picker" },
             `${picker.label} (tự điền các ô bên dưới)`, select);
 
@@ -428,9 +563,9 @@
         if (!action) return;
 
         document.getElementById("action-risk").textContent =
-            `Rủi ro mặc định: ${Admin.levelLabel(action.risk)} · Quyền cần có: ${action.permission}` +
+            `Rủi ro mặc định: ${Admin.levelLabel(action.risk)}` +
             (action.long_running ? " · Thao tác có thể mất vài phút." : "") +
-            (inventory ? " · Danh sách lấy từ Live Inventory, bấm \"Đọc lại từ AWS\" để cập nhật." : "");
+            (inventory ? " · Không thấy tài nguyên vừa tạo? Bấm \"Đọc lại từ AWS\" ở đầu trang." : "");
 
         for (const field of action.fields) {
             container.append(fieldInput(field, action));
@@ -447,10 +582,15 @@
         }
 
         if (action.resource_field) renderPicker(action);
+        renderServicePicker(action);
+        syncForm();
     }
 
     function resetActionFields() {
         document.getElementById("ai-proposal-box").hidden = true;
+        document.getElementById("change-done").hidden = true;
+        document.getElementById("change-error").textContent = "";
+        document.getElementById("change-safety").replaceChildren();
         document.getElementById("action-fields").replaceChildren();
         renderActionFields();
     }
@@ -559,6 +699,7 @@
         for (const [name, val] of Object.entries(data.parameters || {})) setValue(name, val);
         renderActionFields();
         for (const [name, val] of Object.entries(data.parameters || {})) setValue(name, val);
+        syncForm();
         document.getElementById("justification").value = data.note || "";
         document.getElementById("change-form").scrollIntoView({ behavior: "smooth" });
         toast("Đã mở form với tham số gốc để bạn tự sửa.");
@@ -576,6 +717,11 @@
 
         const parameters = formParameters(action);
         document.getElementById("ai-proposal-box").hidden = true;
+        const done = document.getElementById("change-done");
+        const submit = event.target.querySelector("button[type=submit]");
+        done.hidden = true;
+        submit.disabled = true;
+        submit.textContent = "Đang kiểm tra an toàn...";
 
         try {
             const response = await fetch("/api/changes", {
@@ -600,8 +746,18 @@
             renderSafety(safetyList, result.data.safety);
             toast(`${result.message} (#${result.data.request_id})`);
             document.getElementById("justification").value = "";
+            const approved = result.data.status === "APPROVED";
+            done.replaceChildren(
+                `Đã tạo yêu cầu #${result.data.request_id}, AWS chưa thay đổi. ` +
+                    (approved ? "Yêu cầu đã được duyệt, còn bước thực thi. " : "Bước tiếp theo: ADMIN phê duyệt, sau đó thực thi. "),
+                el("a", { href: `/changes#request-${result.data.request_id}` }, "Mở yêu cầu →"));
+            done.hidden = false;
+            window.SidebarBadges?.refresh();
         } catch (error) {
             errorBox.textContent = error.message;
+        } finally {
+            submit.disabled = false;
+            submit.textContent = "Gửi yêu cầu";
         }
     }
 
@@ -609,6 +765,8 @@
         document.getElementById("reload-inventory").addEventListener("click", loadInventory);
         document.getElementById("action-type").addEventListener("change", resetActionFields);
         document.getElementById("change-form").addEventListener("submit", submitChange);
+        document.getElementById("action-fields").addEventListener("input", syncForm);
+        document.getElementById("inventory-search").addEventListener("input", () => { if (inventory) renderTable(); });
         document.getElementById("ai-propose").addEventListener("click", requestAiProposal);
         const inventoryLoaded = loadInventory();
         Admin.watchAudit(document.getElementById("audit-live"));

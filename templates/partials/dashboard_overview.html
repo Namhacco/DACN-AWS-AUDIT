@@ -1,60 +1,12 @@
 {# Khoi tong quan Snapshot AWS dung chung cho Admin va Employee Dashboard (dashboard.js). #}
-            <div class="data-info">
-                <p>
-                    Nguồn: Snapshot AWS đã lưu (LIVE)
-                </p>
-
-                <p>
-                    Region: <strong id="region">--</strong>
-                </p>
-
-                <p>
-                    Run ID: <strong id="run-id">--</strong>
-                </p>
-
-                <p>
-                    Thời gian thu thập:
-                    <strong id="collected-at">--</strong>
-                </p>
-
-                <p>
-                    Tính toàn vẹn:
-                    <strong id="integrity">--</strong>
-                </p>
-
-                <p>
-                    Audit Engine:
-                    <strong id="audit-engine-version">--</strong>
-                </p>
-
-                <p>
-                    Audit Ground Truth:
-                    <strong id="ground-truth-version">--</strong>
-                </p>
-
-                <p>
-                    AI Validator:
-                    <strong id="ai-validator-version">--</strong>
-                </p>
-
-                <p>
-                    AI Ground Truth:
-                    <strong id="ai-ground-truth-version">--</strong>
-                </p>
-
-                <p>
-                    Dữ liệu không phải giám sát thời gian thực.
-                </p>
-
-                <p id="data-error" class="error-text"></p>
-            </div>
-
             <div class="section-header">
                 <h2>Tổng quan tài nguyên</h2>
                 <button id="audit-button" disabled>
     Chạy kiểm toán AWS
 </button>
             </div>
+            <p class="note">Dữ liệu của lần kiểm toán lúc <strong id="collected-at">--</strong>, không phải thời gian thực.</p>
+            <p id="data-error" class="error-text"></p>
 		
 <div class="audit-progress-panel" id="audit-progress-panel">
 
@@ -143,7 +95,7 @@
 
                 <div class="panel">
 
-                    <h3>Kết quả kiểm chứng AI</h3>
+                    <h3>Kiểm chứng nội dung AI</h3>
 
                     <div id="ai-chart" class="chart">
                         Đang tải dữ liệu...
@@ -151,7 +103,7 @@
 
                     <div class="ai-summary">
 
-                        <p>Tỷ lệ đạt yêu cầu</p>
+                        <p>Tỷ lệ nội dung AI đạt</p>
 
                         <h2 id="ai-pass-rate">--</h2>
 
@@ -177,6 +129,50 @@
                 <div class="empty-state" id="reaudit-summary">
                     Chưa tích hợp lịch sử kiểm toán.
                 </div>
+                {% if can('VIEW_AUDIT_HISTORY') %}<p class="note"><a href="/reaudit">Mở trang so sánh →</a></p>{% endif %}
 
             </div>
 
+            <details class="data-info">
+                <summary>Thông tin kỹ thuật của lần kiểm toán</summary>
+                <p>
+                    Nguồn: Snapshot AWS đã lưu (LIVE)
+                </p>
+
+                <p>
+                    Region: <strong id="region">--</strong>
+                </p>
+
+                <p>
+                    Run ID: <strong id="run-id">--</strong>
+                </p>
+
+                <p>
+                    Tính toàn vẹn:
+                    <strong id="integrity">--</strong>
+                </p>
+
+                <p>
+                    Audit Engine:
+                    <strong id="audit-engine-version">--</strong>
+                </p>
+
+                <p>
+                    Audit Ground Truth:
+                    <strong id="ground-truth-version">--</strong>
+                </p>
+
+                <p>
+                    AI Validator:
+                    <strong id="ai-validator-version">--</strong>
+                </p>
+
+                <p>
+                    AI Ground Truth:
+                    <strong id="ai-ground-truth-version">--</strong>
+                </p>
+
+                <p>
+                    Dữ liệu không phải giám sát thời gian thực.
+                </p>
+            </details>

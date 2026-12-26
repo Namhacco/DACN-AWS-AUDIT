@@ -93,6 +93,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
     window.addEventListener("focus", updateAll);
 
+    // Menu dai hon man hinh: luon cuon toi muc dang mo.
+    document.querySelector(".menu a.active")?.scrollIntoView({ block: "nearest" });
+
+    // Che do demo dang bat thi nhac ADMIN tren trang tao va duyet thay doi.
+    if (document.querySelector(".sidebar-admin")
+        && ["/changes", "/infrastructure"].includes(window.location.pathname)) {
+
+        fetch("/api/settings/safety-mode", { cache: "no-store" })
+            .then(response => response.json())
+            .then(result => {
+
+                if (result.status !== "SUCCESS" || !result.data.active) {
+                    return;
+                }
+
+                const banner = document.createElement("p");
+                const link = document.createElement("a");
+                banner.className = "demo-banner";
+                banner.setAttribute("role", "status");
+                link.href = "/settings#muc-demo";
+                link.textContent = "Tắt trong Cài đặt";
+                banner.append("Chế độ demo đang bật: rule mở ra Internet chỉ bị cảnh báo, không bị chặn. ", link);
+                document.querySelector(".content")?.prepend(banner);
+            })
+            .catch(error => console.error("Safety mode banner error:", error));
+    }
+
     // Trang khac (duyet yeu cau, xac nhan canh bao) goi de cap nhat badge ngay.
     window.SidebarBadges = { refresh: updateAll };
 });

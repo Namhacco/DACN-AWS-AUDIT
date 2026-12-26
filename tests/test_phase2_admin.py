@@ -555,11 +555,11 @@ class AdminApiDatabaseTests(unittest.TestCase):
         catalog = self.call("get", "/api/admin/permissions/catalog").get_json()["data"]
         codes = {p["code"] for p in catalog["permissions"]}
 
-        disabled = {"MANAGE_ROUTE_TABLES", "MANAGE_NETWORK_ACL", "MANAGE_GATEWAYS",
-                    "MANAGE_ELASTIC_IP", "MANAGE_AWS_TAGS"}
+        disabled = {"MANAGE_AWS_TAGS"}
 
         self.assertFalse(codes & disabled)
-        self.assertTrue({"MANAGE_VPC", "MANAGE_SUBNETS", "MANAGE_SECURITY_GROUPS"} <= codes)
+        self.assertTrue({"MANAGE_VPC", "MANAGE_SUBNETS", "MANAGE_SECURITY_GROUPS", "MANAGE_ROUTE_TABLES",
+                         "MANAGE_NETWORK_ACL", "MANAGE_GATEWAYS", "MANAGE_ELASTIC_IP"} <= codes)
 
         user_id = self.create_employee()["user_id"]
         url = f"/api/admin/users/{user_id}/permissions"
@@ -568,7 +568,7 @@ class AdminApiDatabaseTests(unittest.TestCase):
             self.assertEqual(self.call("post", url, {"permission_code": code}).status_code, 400, code)
 
         # Ca lo bi huy neu co mot quyen da tat.
-        response = self.call("post", url, {"permission_codes": ["MANAGE_VPC", "MANAGE_GATEWAYS"]})
+        response = self.call("post", url, {"permission_codes": ["MANAGE_VPC", "MANAGE_AWS_TAGS"]})
 
         self.assertEqual(response.status_code, 400)
 

@@ -634,3 +634,97 @@ document.addEventListener("DOMContentLoaded", () => {
     loadScheduler();
 
 });
+
+
+// ==================================================
+// CHE DO DEMO SAFETY CHECK
+// ==================================================
+
+let safetyDemoActive = false;
+
+/**
+ * Hiển thị trạng thái chế độ demo và nhãn nút bật/tắt.
+ * @param {Object} data - Dữ liệu từ /api/settings/safety-mode.
+ */
+function renderSafetyMode(data) {
+
+    safetyDemoActive = data.active;
+
+    setStatus(
+        "safety-mode-status",
+        !data.active,
+        "Safety Check đầy đủ (chế độ demo tắt)",
+        "Chế độ demo ĐANG BẬT"
+    );
+
+    setText(
+        "safety-mode-detail",
+        data.active
+            ? `Bật bởi ${data.enabled_by || "--"}, tự tắt lúc ${new Date(data.until).toLocaleString("vi-VN")}.`
+            : `Khi bật sẽ tự tắt sau ${data.duration_minutes} phút.`
+    );
+
+    const button = document.getElementById("safety-mode-toggle");
+
+    button.textContent = data.active ? "Tắt chế độ demo" : "Bật chế độ demo";
+    button.disabled = false;
+}
+
+
+/**
+ * Gọi API chế độ demo; không truyền active thì chỉ đọc trạng thái.
+ * @param {boolean} [active] - Trạng thái muốn đặt.
+ */
+async function requestSafetyMode(active) {
+
+    const button = document.getElementById("safety-mode-toggle");
+
+    button.disabled = true;
+    setText("safety-mode-error", "");
+
+    try {
+
+        const response = await fetch(
+            "/api/settings/safety-mode",
+            active === undefined
+                ? { cache: "no-store" }
+                : {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ active })
+                }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || result.status !== "SUCCESS") {
+            throw new Error(result.message || "Không thể cập nhật chế độ demo.");
+        }
+
+        renderSafetyMode(result.data);
+
+    } catch (error) {
+
+        setText("safety-mode-error", error.message);
+
+        // Chưa đọc được trạng thái lần đầu thì giữ nút khóa.
+        button.disabled = active === undefined;
+    }
+}
+
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    document.getElementById("safety-mode-toggle").addEventListener("click", () => {
+
+        if (!safetyDemoActive && !window.confirm(
+            "Bật chế độ demo? Safety Check sẽ không chặn rule mở ra Internet cho tới khi tắt hoặc hết hạn."
+        )) {
+            return;
+        }
+
+        requestSafetyMode(!safetyDemoActive);
+    });
+
+    requestSafetyMode();
+});

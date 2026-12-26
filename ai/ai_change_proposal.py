@@ -95,7 +95,10 @@ def build_prompt(case):
 
     lines.append("")
     lines.append("Các phương án hợp lệ (đã qua Safety Check):")
-    lines += [f"{index}. [{option['key']}] {option['summary']}" for index, option in enumerate(case["options"], 1)]
+    for index, option in enumerate(case["options"], 1):
+        lines.append(f"{index}. [{option['key']}] {option['summary']}")
+        if option.get("effect"):
+            lines.append(f"   Hiệu lực: {option['effect']}")
 
     lines += ["", "Quy tắc bắt buộc cho mọi mục (cause, solution, impact):"]
     if case["action_type"] == "SUBNET_CREATE":
@@ -106,9 +109,11 @@ def build_prompt(case):
         protocol = case["original"]["protocol"]
         lines.append(f"- Đây là rule {'Outbound (lưu lượng đi ra)' if egress else 'Inbound (lưu lượng đi vào)'}; "
                      "không dùng chiều ngược lại.")
-        lines.append("- Outbound: máy trong Security Group kết nối RA tới đích, không viết 'từ Internet'."
+        lines.append("- Outbound: CIDR là ĐÍCH. Máy trong Security Group kết nối RA tới máy đích trong CIDR đó. "
+                     "Không viết CIDR/subnet là nơi được phép đi ra, không viết 'từ Internet'."
                      if egress else
-                     "- Inbound: nguồn kết nối VÀO máy trong Security Group.")
+                     "- Inbound: CIDR là NGUỒN. Máy nguồn trong CIDR đó kết nối VÀO máy trong Security Group.")
+        lines.append("- Mục impact: diễn đạt lại dòng 'Hiệu lực' của phương án đã chọn.")
         lines.append("- Phương án ghi 'toàn bộ VPC' là cả VPC; phương án ghi 'chỉ subnet' mới là một subnet.")
         if protocol == "-1":
             lines.append("- Rule áp dụng toàn bộ giao thức (-1): không nêu cổng cụ thể.")
@@ -161,7 +166,11 @@ PUBLIC_TERMS = ("internet", "công khai", "0.0.0.0/0", "::/0", "mọi địa ch�
 CONTRAST_TERMS = ("thay vì", "thay cho", "không ", "giảm", "hạn chế", "chặn", "thu hẹp",
                   "loại bỏ", "tránh", "ngăn", "thay thế")
 ORIGINAL_TERMS = ("yêu cầu gốc", "ban đầu", "trước đây")
-GRANT_TERMS = ("được phép", "cho phép", "mở ", "truy cập được")
+GRANT_TERMS = ("được phép", "cho phép", "mở ", "truy cập được", "có thể kết nối", "có thể truy cập", "kết nối được")
+# Outbound: CIDR là ĐÍCH; "chỉ máy trong subnet/VPC mới được..." là hiểu nhầm CIDR thành nguồn.
+SOURCE_CLAIM = re.compile(
+    r"chỉ (?:có |cho )?(?:phép )?(?:các |những )?máy(?: chủ| tính)? (?:trong|thuộc|từ) "
+    r"(?:toàn bộ |cả )?(?:subnet|vpc|dải)", re.I)
 CLAUSE_SPLIT = re.compile(r"(?<=[.!?;,])\s+")
 VPC_WIDE_TERMS = ("toàn bộ vpc", "cả vpc", "toàn vpc")
 VPC_PART_TERMS = ("một phần của vpc", "một phần vpc", "một subnet", "subnet cụ thể", "subnet ứng dụng")
@@ -221,6 +230,13 @@ def _rule_rules(explanation, case, chosen):
             f"[PA-07] Rule là {'Outbound' if egress else 'Inbound'} nhưng giải thích dùng chiều ngược lại "
             f"({', '.join(found)})."
         )
+
+    if egress and not found:
+        from_key = re.search(r"từ (?:cidr |dải |subnet |vpc )?\[?" + re.escape(str(_network(chosen["cidr"]))), lower)
+        claim = SOURCE_CLAIM.search(explanation) or from_key
+        if claim:
+            errors.append("[PA-07] Rule Outbound: CIDR là ĐÍCH mà máy trong Security Group kết nối tới, "
+                          f"không phải nguồn (\"{claim.group(0)}\").")
 
     protocol = chosen["protocol"]
     if protocol != "-1":

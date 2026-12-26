@@ -64,3 +64,4 @@ logs/
 *.pfx
 *.p12
 id_rsa*
+config/safety_demo_mode.json

@@ -7,6 +7,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const { api, el, formatTime } = Admin;
 
+    // Nhãn dễ đọc; mã gốc vẫn xem được khi rê chuột và ở Nhật ký hoạt động.
+    const ACTION_LABELS = {
+        LOGIN_SUCCESS: "Đăng nhập", LOGIN_FAILED: "Đăng nhập thất bại", LOGOUT: "Đăng xuất",
+        PASSWORD_CHANGED: "Đổi mật khẩu", ACCESS_DENIED: "Bị từ chối truy cập",
+        SAFETY_DEMO_MODE_ON: "Bật chế độ demo", SAFETY_DEMO_MODE_OFF: "Tắt chế độ demo",
+        "CHANGE.CREATE": "Tạo yêu cầu", "CHANGE.APPROVE": "Phê duyệt yêu cầu", "CHANGE.REJECT": "Từ chối yêu cầu",
+        "CHANGE.CANCEL": "Hủy yêu cầu", "CHANGE.EXECUTE": "Thực thi trên AWS", "CHANGE.RESULT": "Kết quả thực thi",
+        "PROPOSAL.CREATE": "AI đề xuất phương án", "PROPOSAL.ACCEPT": "Duyệt phương án AI",
+        "PROPOSAL.REJECT": "Yêu cầu phương án khác", "PROPOSAL.MANUAL": "Tự sửa bằng tay",
+        "API_CHANGES.CREATE_API": "Gửi yêu cầu", "API_CHANGES.FROM_FINDING_API": "Gửi yêu cầu sửa phát hiện",
+        "API_CHANGES.APPROVE_API": "Gửi phê duyệt", "API_CHANGES.EXECUTE_API": "Gửi lệnh thực thi",
+        API_AUDIT_START_API: "Chạy kiểm toán AWS", API_ALERT_ACKNOWLEDGE_API: "Xác nhận cảnh báo"
+    };
+
     const $ = id => document.getElementById(id);
 
     try {
@@ -49,8 +63,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         $("ov-activity").replaceChildren(...(data.recent_activity.length
             ? data.recent_activity.map(item => el("div", { class: "activity-row" },
                 el("span", {
-                    class: `status-badge ${item.status_code >= 400 ? "badge-danger" : "badge-success"}`
-                }, item.action),
+                    class: `status-badge ${item.status_code >= 400 ? "badge-danger" : "badge-success"}`,
+                    title: item.action
+                }, ACTION_LABELS[item.action] || item.action),
                 el("span", { class: "activity-meta" },
                     `${item.username || "(ẩn danh)"} · ${formatTime(item.time_utc)}`)))
             : [el("div", { class: "empty-state" }, "Chưa có hoạt động nào.")]));

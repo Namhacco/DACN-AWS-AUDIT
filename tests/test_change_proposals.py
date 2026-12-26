@@ -354,7 +354,54 @@ class PaRuleTests(unittest.TestCase):
 
     def test_pa07_outbound_described_from_internet(self):
         self.assertEqual(self.outb("Chỉ cho lưu lượng ra tới 10.0.0.0/16 thay vì 0.0.0.0/0.",
-                                   impact="Chỉ máy trong VPC kết nối được tới máy chủ từ Internet."), {"PA-07"})
+                                   impact="Chỉ máy trong VPC kết nối được tới máy chủ từ Internet."), {"PA-07", "PA-10"})
+
+    def test_pa07_outbound_cidr_is_destination_not_source(self):
+        good = "Thêm rule Outbound tới [10.0.0.0/16] (toàn bộ VPC) thay vì 0.0.0.0/0."
+        # Câu trả lời sai có thật của model 3B: coi CIDR đích là nơi được phép đi ra.
+        for impact in ("Sau khi áp dụng, chỉ có máy trong subnet cụ thể mới được phép kết nối ra ngoài.",
+                       "Chỉ các máy chủ trong VPC mới có thể kết nối tới đích này.",
+                       "Lưu lượng từ 10.0.0.0/16 được đi qua rule này sau khi áp dụng."):
+            self.assertIn("PA-07", self.outb(good, impact=impact), impact)
+        self.assertEqual(self.outb(good, impact="Máy trong Security Group chỉ kết nối ra được tới máy đích trong VPC."),
+                         set())
+        # Với Inbound, CIDR đúng là nguồn nên câu này hợp lệ.
+        self.assertEqual(self.inb("Chỉ mở TCP cổng 3306 cho 10.0.0.0/16 thay vì 0.0.0.0/0.",
+                                  impact="Chỉ các máy trong VPC mới có thể kết nối tới MySQL."), set())
+
+    def test_pa10_inbound_from_internet_claim(self):
+        self.assertEqual(self.inb("Chỉ mở TCP cổng 3306 cho 10.0.0.0/16 thay vì 0.0.0.0/0.",
+                                  impact="Chỉ có các máy trong VPC mới có thể kết nối vào cổng 3306 từ Internet."),
+                         {"PA-10"})
+
+    def test_prompt_gives_effect_of_each_option(self):
+        self.assertIn("CIDR là ĐÍCH", self.outbound_prompt)
+        self.assertIn("CIDR là NGUỒN", self.inbound_prompt)
+        self.assertEqual(self.outbound_prompt.count("Hiệu lực: máy trong Security Group"), len(self.outbound["options"]))
+        self.assertEqual(self.inbound_prompt.count("Hiệu lực: máy nguồn trong"), len(self.inbound["options"]))
+        self.assertNotIn("Hiệu lực:", self.subnet_prompt)
+
+    def test_open_egress_is_reported_without_changing_result(self):
+        action = A.get_action("SG_AUTHORIZE_EGRESS")
+
+        def check(egress, **changes):
+            params = A.validate_params(action, dict(MYSQL_PUBLIC, cidr="10.0.0.0/16", **changes))
+            reader = make_reader()
+            reader.resources[("security_group", SG)] = sg_state(group_id=SG, vpc=VPC, egress=egress)
+            report = safety.run_safety_check(action, params, reader=reader)
+            return report["result"], [i["code"] for i in report["items"]]
+
+        everything = {"IpProtocol": "-1", "IpRanges": [{"CidrIp": "0.0.0.0/0"}]}
+        mysql = {"IpProtocol": "tcp", "FromPort": 3306, "ToPort": 3306, "IpRanges": [{"CidrIp": "0.0.0.0/0"}]}
+        https = dict(mysql, FromPort=443, ToPort=443)
+        inside = dict(everything, IpRanges=[{"CidrIp": "10.0.1.0/24"}])
+
+        self.assertEqual(check([everything]), ("PASS", ["EGRESS_ALREADY_OPEN"]))
+        self.assertEqual(check([mysql]), ("PASS", ["EGRESS_ALREADY_OPEN"]))
+        self.assertEqual(check([mysql], protocol="udp"), ("PASS", []))
+        self.assertEqual(check([https]), ("PASS", []))
+        self.assertEqual(check([inside]), ("PASS", []))
+        self.assertEqual(check([]), ("PASS", []))
 
     def test_pa09_reserved_five_addresses_is_fine(self):
         text = "CIDR 10.99.0.0/24 ngoài VPC 10.0.0.0/16; chọn 10.0.0.0/24, AWS giữ 5 địa chỉ, còn 251 địa chỉ."

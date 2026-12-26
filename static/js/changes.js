@@ -39,6 +39,45 @@
         return el("span", { class: `status-badge ${cls}` }, label);
     }
 
+    // ADMIN duyệt, ai có quyền thì thực thi: nút trong bảng nói rõ việc cần làm tiếp.
+    function openLabel(status) {
+        if (isAdmin && status === "PENDING_APPROVAL") return ["Xem và duyệt", "btn-primary"];
+        if (status === "APPROVED") return ["Xem và thực thi", "btn-primary"];
+        return ["Xem", "btn-secondary"];
+    }
+
+    function renderNextStep(status) {
+        const box = document.getElementById("detail-next");
+        const text = {
+            PENDING_APPROVAL: isAdmin
+                ? "Việc cần làm: đọc cảnh báo, tích xác nhận, nhập ghi chú rồi bấm Phê duyệt. AWS chưa thay đổi."
+                : "Đang chờ ADMIN phê duyệt. AWS chưa thay đổi.",
+            APPROVED: "Đã duyệt nhưng AWS CHƯA thay đổi. Bấm \"Thực thi trên AWS\" ở cuối khung này để áp dụng.",
+            EXECUTING: "Đang thực thi trên AWS.",
+            SUCCEEDED: "AWS đã thay đổi và đã được xác minh. ",
+            FAILED: "Không áp dụng được. Xem lý do ở phần Kết quả, sau đó tạo yêu cầu mới nếu cần. ",
+            VERIFICATION_FAILED: "AWS nhận lệnh nhưng đọc lại không khớp. Hãy kiểm tra tài nguyên ở trang Hạ tầng AWS. ",
+            REJECTED: "Yêu cầu bị từ chối, AWS không thay đổi.",
+            CANCELLED: "Yêu cầu đã hủy, AWS không thay đổi."
+        }[status] || "";
+        const link = status === "SUCCEEDED" ? Admin.pageLink("/findings", "Xem lỗ hổng sau thay đổi tại Kiểm toán bảo mật →")
+            : ["FAILED", "VERIFICATION_FAILED"].includes(status) ? Admin.pageLink("/infrastructure", "Mở Hạ tầng AWS →") : null;
+        box.replaceChildren(text, link || "");
+    }
+
+    /** Nhắc ngay tại chỗ khi thiếu ghi chú hoặc chưa tích cảnh báo (backend vẫn kiểm tra lại). */
+    function reviewReady(commentId, ackClass, errorBox) {
+        const unchecked = ackClass && document.querySelector(`.${ackClass}:not(:checked)`);
+        const comment = document.getElementById(commentId);
+        const missing = unchecked || (comment.value.trim().length < 5 ? comment : null);
+        if (!missing) return true;
+        errorBox.textContent = unchecked
+            ? "Hãy đọc và tích xác nhận tất cả cảnh báo trước khi duyệt."
+            : "Hãy nhập ghi chú, ít nhất 5 ký tự.";
+        missing.focus();
+        return false;
+    }
+
     async function postJson(url, body) {
         const response = await fetch(url, {
             method: "POST",
@@ -59,7 +98,7 @@
             body.replaceChildren();
             for (const item of result.data) {
                 body.append(el("tr", {},
-                    el("td", {}, item.request_id),
+                    el("td", { class: "cell-nowrap" }, `#${item.request_id}`),
                     el("td", {}, item.action_label),
                     el("td", {}, item.resource_id || "--"),
                     el("td", {}, Admin.levelLabel(item.risk_level)),
@@ -67,13 +106,13 @@
                     el("td", {}, item.requested_by_name),
                     el("td", {}, formatTime(item.requested_at)),
                     el("td", {}, statusBadge(item.status)),
-                    el("td", {}, el("button", { type: "button", class: "btn-secondary", onclick: () => showDetail(item.request_id).catch((error) => {
+                    el("td", {}, el("button", { type: "button", class: `${openLabel(item.status)[1]} btn-small`, onclick: () => showDetail(item.request_id).catch((error) => {
                         document.getElementById("changes-error").textContent = error.message;
-                    }) }, "Xem"))
+                    }) }, openLabel(item.status)[0]))
                 ));
             }
             if (!result.data.length) {
-                body.append(el("tr", {}, el("td", { colspan: 9 }, "Chưa có yêu cầu nào.")));
+                body.append(el("tr", {}, el("td", { colspan: 9 }, status ? "Không có yêu cầu nào ở trạng thái này." : "Chưa có yêu cầu nào.")));
             }
             document.getElementById("changes-status").textContent = `${result.data.length} yêu cầu`;
             document.getElementById("changes-error").textContent = "";
@@ -123,12 +162,13 @@
         }
     }
 
-    function renderProposalAck(codes) {
+    function renderProposalAck(codes, keepTicks = false) {
         const container = document.getElementById("proposal-ack");
+        const ticked = keepTicks && [...container.querySelectorAll(":checked")].map((i) => i.value);
         container.replaceChildren();
         for (const code of codes) {
             container.append(el("label", { class: "checkbox-label" },
-                el("input", { type: "checkbox", class: "proposal-ack", value: code }),
+                el("input", { type: "checkbox", class: "proposal-ack", value: code, checked: Boolean(ticked && ticked.includes(code)) }),
                 `Tôi đã đọc và chấp nhận cảnh báo: ${Admin.safetyLabel(code)}`));
         }
     }
@@ -144,7 +184,7 @@
                 errorBox.textContent = result.message || "Thao tác thất bại.";
                 if (result.details && result.details.missing) {
                     const existing = [...document.querySelectorAll(".proposal-ack")].map((i) => i.value);
-                    renderProposalAck([...new Set([...existing, ...result.details.missing])]);
+                    renderProposalAck([...new Set([...existing, ...result.details.missing])], true);
                 }
                 return null;
             }
@@ -202,6 +242,7 @@
             const lastAttempt = item.attempt >= item.max_attempts;
 
             const accept = async (execute) => {
+                if (!reviewReady("proposal-comment", "proposal-ack", document.getElementById("proposal-error"))) return;
                 if (execute) {
                     const confirmed = await confirmAction({
                         title: "Duyệt và thực thi phương án trên AWS",
@@ -286,12 +327,13 @@
         }
     }
 
-    function renderAckList(codes) {
+    function renderAckList(codes, keepTicks = false) {
         const container = document.getElementById("ack-list");
+        const ticked = keepTicks && [...container.querySelectorAll(":checked")].map((i) => i.value);
         container.replaceChildren();
         for (const code of codes) {
             container.append(el("label", { class: "checkbox-label" },
-                el("input", { type: "checkbox", class: "ack", value: code }),
+                el("input", { type: "checkbox", class: "ack", value: code, checked: Boolean(ticked && ticked.includes(code)) }),
                 `Tôi đã đọc và chấp nhận cảnh báo: ${Admin.safetyLabel(code)}`));
         }
     }
@@ -303,7 +345,18 @@
     async function runAction(url, body, successText) {
         const errorBox = document.getElementById("detail-error");
         errorBox.textContent = "";
-        const { ok, result } = await postJson(url, body);
+        const buttons = document.querySelectorAll("#detail-actions button");
+        buttons.forEach((b) => { b.disabled = true; });
+        let response;
+        try {
+            response = await postJson(url, body);
+        } catch (error) {
+            errorBox.textContent = `Mất kết nối máy chủ: ${error.message}. Hãy tải lại trang để xem trạng thái thật.`;
+            return;
+        } finally {
+            buttons.forEach((b) => { b.disabled = false; });
+        }
+        const { ok, result } = response;
 
         if (!ok) {
             errorBox.textContent = result.message || "Thao tác thất bại.";
@@ -312,12 +365,12 @@
             if (result.details && result.details.missing) {
                 const pending = new Set(result.details.missing);
                 const existing = [...document.querySelectorAll(".ack")].map((i) => i.value);
-                renderAckList([...new Set([...existing, ...pending])]);
+                renderAckList([...new Set([...existing, ...pending])], true);
             }
             return;
         }
 
-        toast(result.message || successText, result.data.status === "SUCCEEDED" || result.data.status === "APPROVED" ? "success" : "error");
+        toast(result.message || successText, ["FAILED", "VERIFICATION_FAILED"].includes(result.data.status) ? "error" : "success");
         await Promise.all([loadList(), loadAlerts()]);
         window.SidebarBadges?.refresh();
         await showDetail(result.data.request_id);
@@ -347,9 +400,17 @@
                 `${current.error_code ? ` · lỗi ${current.error_code}` : ""}`)
         );
 
+        renderNextStep(current.status);
+        document.getElementById("detail-params-list").replaceChildren(...Admin.paramRows(current.parameters));
         document.getElementById("detail-params").textContent = JSON.stringify(current.parameters, null, 2);
         document.getElementById("detail-result").textContent = current.execution_result
             ? JSON.stringify(current.execution_result, null, 2) : "Chưa thực thi.";
+        document.getElementById("detail-result-box").hidden = !current.execution_result;
+        document.getElementById("detail-result-summary").textContent = {
+            SUCCEEDED: "Đã thực thi. Đọc lại AWS khớp với yêu cầu.",
+            FAILED: `Thất bại${current.error_code ? `: ${current.error_code}` : ""}.`,
+            VERIFICATION_FAILED: "Đã gửi lệnh nhưng đọc lại AWS không khớp."
+        }[current.status] || "Chưa thực thi.";
         renderSafety(current.safety);
 
         const reviewForm = document.getElementById("review-form");
@@ -366,14 +427,14 @@
             renderAckList(codes);
 
             actions.append(
-                actionButton("Phê duyệt", "btn-primary", () => runAction(
+                actionButton("Phê duyệt", "btn-primary", () => reviewReady("review-comment", "ack", document.getElementById("detail-error")) && runAction(
                     `/api/changes/${current.request_id}/approve`,
                     {
                         comment: document.getElementById("review-comment").value,
                         acknowledged_warnings: [...document.querySelectorAll(".ack:checked")].map((i) => i.value)
                     },
                     "Đã phê duyệt.")),
-                actionButton("Từ chối", "btn-danger", () => runAction(
+                actionButton("Từ chối", "btn-danger", () => reviewReady("review-comment", null, document.getElementById("detail-error")) && runAction(
                     `/api/changes/${current.request_id}/reject`,
                     { comment: document.getElementById("review-comment").value },
                     "Đã từ chối."))
@@ -398,7 +459,7 @@
         if (isAdmin && current.status === "APPROVED") {
             reviewForm.hidden = false;
             renderAckList([]);
-            actions.append(actionButton("Từ chối (thu hồi phê duyệt)", "btn-danger", () => runAction(
+            actions.append(actionButton("Từ chối (thu hồi phê duyệt)", "btn-danger", () => reviewReady("review-comment", null, document.getElementById("detail-error")) && runAction(
                 `/api/changes/${current.request_id}/reject`,
                 { comment: document.getElementById("review-comment").value }, "Đã từ chối.")));
         }
@@ -433,17 +494,25 @@
         document.getElementById("filter-status").addEventListener("change", loadList);
         document.getElementById("close-detail").addEventListener("click", () => {
             document.getElementById("change-detail").hidden = true;
+            document.getElementById("filter-status").scrollIntoView({ behavior: "smooth", block: "center" });
         });
         document.getElementById("filter-proposal").addEventListener("change", loadProposals);
         document.getElementById("close-proposal").addEventListener("click", () => {
             document.getElementById("proposal-detail").hidden = true;
         });
         if (!isAdmin) document.getElementById("filter-proposal").value = "";
-        loadList();
-        loadAlerts();
-        loadProposals().then(() => {
+        const listsLoaded = Promise.all([loadList(), loadAlerts(), loadProposals()]);
+        listsLoaded.then(() => {
             if (window.location.hash === "#proposals") document.getElementById("proposals").scrollIntoView();
         });
+        // Mở thẳng một yêu cầu từ trang khác: /changes#request-123
+        const target = /^#request-(\d+)$/.exec(window.location.hash);
+        if (target) {
+            // Chờ danh sách vẽ xong rồi mới cuộn, nếu không khung chi tiết bị đẩy xuống.
+            listsLoaded.then(() => showDetail(Number(target[1]))).catch((error) => {
+                document.getElementById("changes-error").textContent = error.message;
+            });
+        }
         Admin.watchAudit(document.getElementById("audit-live"));
 
         // Gần thời gian thực: làm mới danh sách mỗi 20 giây khi tab đang hiển thị.

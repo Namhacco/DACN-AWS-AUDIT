@@ -61,6 +61,11 @@ function statusLabel(status) {
  * @param {string} severity - Mức độ ("CRITICAL" hoặc "HIGH").
  * @returns {string} Mã màu CSS hex.
  */
+function severityLabel(severity) {
+
+    return { CRITICAL: "Nghiêm trọng", HIGH: "Cao" }[severity] || severity;
+}
+
 function severityColor(severity) {
 
     return severity === "CRITICAL"
@@ -285,7 +290,7 @@ function renderAlerts() {
 
         addCell(
             row,
-            item.severity,
+            severityLabel(item.severity),
             severityColor(item.severity)
         );
 
@@ -359,7 +364,7 @@ function showDetail(item, scroll = true) {
 
     setText("detail-id", item.alert_id);
     setText("detail-title", item.title);
-    setText("detail-severity", item.severity);
+    setText("detail-severity", severityLabel(item.severity));
     setText(
         "detail-engine-version",
         item.audit_engine_version
@@ -372,6 +377,9 @@ function showDetail(item, scroll = true) {
 
     setText("detail-run", item.run_id);
     setText("detail-finding", item.finding_id);
+
+    const findingLink = document.getElementById("open-finding");
+    if (findingLink) findingLink.href = `/findings#${encodeURIComponent(item.finding_id)}`;
     setText("detail-status", statusLabel(item.status));
     setText("detail-message", item.message);
 

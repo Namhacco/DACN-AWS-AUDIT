@@ -11,6 +11,7 @@ import re
 
 from flask import Blueprint, current_app, g, jsonify, render_template, request
 
+from audit import network_posture
 from aws_management import actions as A
 from aws_management import aws_session
 from aws_management import config as aws_config
@@ -352,3 +353,46 @@ def from_finding_api():
         source="AI", finding_id=body.get("finding_id")
     )
     return success(item, "Đã tạo đề xuất khắc phục từ AI – chờ ADMIN phê duyệt.", 201)
+
+
+# ==================================================
+# QUÉT TÀI NGUYÊN MẠNG KHÁC (VPC, Subnet, Route Table, NACL, Gateway, Elastic IP)
+# ==================================================
+
+def scan_posture():
+    """Quét trạng thái AWS hiện tại (READ ONLY); luôn đọc mới để không sửa theo dữ liệu cũ."""
+    if not can_view_project_resources(g.permissions):
+        raise engine.ChangeError("Quyền xem tài nguyên của bạn không bao gồm Account/Region của dự án.", 403)
+    data = inventory.collect_inventory()
+    return {**network_posture.scan(data["resources"]), "scanned_at": data["collection_completed_at"]}
+
+
+def posture_finding(finding_id):
+    if not isinstance(finding_id, str) or not FINDING_ID_PATTERN.fullmatch(finding_id):
+        raise engine.ChangeError("FindingID không hợp lệ.")
+    for item in scan_posture()["findings"]:
+        if item["finding_id"] == finding_id:
+            return item
+    raise engine.ChangeError("Phát hiện này không còn trên AWS; hãy quét lại.", 409)
+
+
+@changes_bp.route("/api/infrastructure/posture")
+@handle
+def posture_api():
+    return success(scan_posture())
+
+
+@changes_bp.route("/api/changes/from-posture", methods=["POST"])
+@handle
+def from_posture_api():
+    """Tạo yêu cầu sửa. Hành động và tham số lấy từ kết quả quét, không nhận từ trình duyệt."""
+    body = payload()
+    finding = posture_finding(body.get("finding_id"))
+    fix = finding["fix"]
+    if fix is None:
+        raise engine.ChangeError("Phát hiện này không có cách sửa tự động an toàn; hãy xử lý bằng tay.", 409)
+    item = engine.create_request(
+        current_user(), g.permissions, fix["action_type"], fix["parameters"], body.get("justification"),
+        finding_id=finding["finding_id"]
+    )
+    return success(item, "Đã tạo yêu cầu sửa, chờ ADMIN phê duyệt.", 201)

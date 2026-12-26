@@ -27,9 +27,9 @@ const severityColors = {
 };
 
 const aiLabels = {
-    PASS: "Đạt yêu cầu",
-    REVIEW: "Cần xem xét",
-    FAIL: "Không đạt"
+    PASS: "Nội dung AI: đạt kiểm chứng",
+    REVIEW: "Nội dung AI: cần xem xét",
+    FAIL: "Nội dung AI: không đạt"
 };
 
 const aiColors = {
@@ -562,7 +562,7 @@ function showFinding(f) {
         const li = document.createElement("li");
 
         li.textContent =
-            "Không phát hiện sai lệch theo các quy tắc kiểm chứng.";
+            "Bài viết của AI khớp với dữ liệu kiểm toán.";
 
         reasons.appendChild(li);
 
@@ -603,6 +603,7 @@ function showFinding(f) {
 function renderRemediation(f) {
 
     const section = document.getElementById("remediation-section");
+    const unavailable = document.getElementById("remediation-unavailable");
 
     if (!section) {
         return;
@@ -614,6 +615,7 @@ function renderRemediation(f) {
         && f.ai && f.ai.status !== "FAIL";
 
     section.hidden = !eligible;
+    unavailable.hidden = eligible;
 
     if (!eligible) {
         return;
@@ -632,11 +634,14 @@ function renderRemediation(f) {
     document.getElementById("remediation-justification").value =
         `Khắc phục ${f.rule_id}: ${f.issue}`.slice(0, 1000);
     document.getElementById("remediation-result").textContent = "";
+    document.getElementById("remediation-submit").disabled = false;
 
     document.getElementById("remediation-submit").onclick = async () => {
 
         const result = document.getElementById("remediation-result");
-        result.textContent = "Đang gửi đề xuất...";
+        const submit = document.getElementById("remediation-submit");
+        result.textContent = "Đang gửi yêu cầu...";
+        submit.disabled = true;
 
         try {
             const response = await fetch("/api/changes/from-finding", {
@@ -661,11 +666,15 @@ function renderRemediation(f) {
                 return;
             }
 
-            result.textContent =
-                `${body.message} Mã yêu cầu #${body.data.request_id} (xem tại "Yêu cầu thay đổi").`;
+            result.replaceChildren(
+                `${body.message} AWS chưa thay đổi. `,
+                Admin.el("a", { href: `/changes#request-${body.data.request_id}` },
+                    `Mở yêu cầu #${body.data.request_id} để duyệt và thực thi →`));
 
         } catch (error) {
             result.textContent = error.message;
+        } finally {
+            submit.disabled = false;
         }
     };
 }
@@ -713,10 +722,27 @@ async function loadFindings() {
             "direction-filter"
         ).addEventListener("change", renderFindings);
 
+        document.getElementById("close-finding").addEventListener("click", () => {
+            document.getElementById("finding-detail").hidden = true;
+            document.getElementById("finding-search").scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+
         setText(
             "finding-status",
             "Đã tải kết quả kiểm toán"
         );
+
+        // Mở thẳng một phát hiện từ trang khác: /findings#<finding_id>
+        const wanted = window.location.hash.slice(1);
+        if (wanted) {
+            const found = findingData.findings.find(f => f.finding_id === wanted);
+            if (found) {
+                showFinding(found);
+            } else {
+                setText("finding-error",
+                    "Phát hiện này không còn trong lần kiểm toán mới nhất: có thể đã được sửa. Dưới đây là danh sách hiện tại.");
+            }
+        }
 
     } catch (error) {
 

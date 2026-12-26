@@ -39,6 +39,13 @@
                 </p>
             </div>
 
+            <nav class="page-nav" aria-label="Mục trong trang Cài đặt">
+                <a href="#muc-demo">Chế độ demo</a>
+                <a href="#muc-tu-dong">Kiểm toán tự động</a>
+                <a href="#muc-ket-noi">Kết nối AWS và AI</a>
+                <a href="#muc-mat-khau">Đổi mật khẩu</a>
+            </nav>
+
             <div class="data-info">
                 <p>Thời gian kiểm tra:
                     <strong id="checked-at">--</strong>
@@ -75,7 +82,37 @@
 
             </div>
 
-            <div class="panel resource-panel">
+            <div class="panel resource-panel" id="muc-demo">
+
+                <h3>Safety Check – Chế độ demo</h3>
+
+                <div class="finding-detail-info">
+                    <p>Trạng thái:
+                        <strong id="safety-mode-status">Đang tải...</strong>
+                    </p>
+                    <p id="safety-mode-detail"></p>
+                </div>
+
+                <p class="finding-warning">
+                    Khi bật, Safety Check chỉ cảnh báo thay vì chặn rule Security Group
+                    mở ra Internet (0.0.0.0/0, ::/0). Yêu cầu vẫn cần ADMIN phê duyệt và
+                    xác nhận cảnh báo. Rule được mở THẬT trên AWS: chỉ dùng với Security Group
+                    thử nghiệm và thu hồi rule sau khi demo.
+                </p>
+
+                <button id="safety-mode-toggle"
+                        type="button"
+                        class="btn-primary"
+                        style="margin-top:15px;"
+                        disabled>
+                    Bật chế độ demo
+                </button>
+
+                <p id="safety-mode-error" class="error-text" role="alert"></p>
+
+            </div>
+
+            <div class="panel resource-panel" id="muc-ket-noi">
 
                 <h3>Thông tin môi trường hệ thống</h3>
 
@@ -146,9 +183,11 @@
 
             </div>
 
+            <!-- CHE DO DEMO SAFETY CHECK -->
+
             <!-- KIEM TOAN AWS TU DONG -->
 
-            <div class="panel resource-panel">
+            <div class="panel resource-panel" id="muc-tu-dong">
 
                 <h3>Kiểm toán AWS tự động</h3>
 
@@ -354,7 +393,7 @@
 
             </div>
 
-<div class="panel resource-panel">
+<div class="panel resource-panel" id="muc-mat-khau">
 
     <h3>Đổi mật khẩu tài khoản</h3>
 

@@ -27,10 +27,18 @@ from aws_management import config
 from aws_management import execution_engine as engine
 from aws_management import inventory
 from aws_management import safety
+from aws_management import safety_mode
 from web import web_access
 from web.web_permissions import EffectivePermissions, PermissionRule
 
 from test_phase2_admin import ORIGIN, SharedConnection
+
+
+def setUpModule():
+    # Không phụ thuộc chế độ demo đang bật thật trên máy: tệp không tồn tại nghĩa là TẮT.
+    patcher = patch.object(safety_mode, "STATE_FILE", Path(__file__).with_name("no_safety_demo_mode.json"))
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
 
 
 SG = "sg-0123456789abcdef0"

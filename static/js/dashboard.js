@@ -243,7 +243,7 @@ async function loadDashboard() {
 
         renderBars("ai-chart", [
             {
-                label: "Đạt yêu cầu",
+                label: "AI đạt kiểm chứng",
                 value: data.ai.pass,
                 color: "#16a34a"
             },
@@ -265,7 +265,7 @@ async function loadDashboard() {
         );
 
         const statusLabels = {
-            PASS: "Đạt yêu cầu",
+            PASS: "AI đạt kiểm chứng",
             REVIEW: "Cần xem xét",
             FAIL: "Không đạt"
         };

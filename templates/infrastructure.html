@@ -10,6 +10,7 @@
 
     <script defer src="{{ url_for('static', filename='js/admin_common.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/infrastructure.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='js/posture.js') }}"></script>
     <script defer src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
 </head>
 
@@ -28,13 +29,14 @@
 
             <div class="panel">
                 <div class="section-header">
-                    <h3>Live Inventory (READ ONLY)</h3>
+                    <h3>Tài nguyên đang có trên AWS</h3>
                     <div class="inline-controls">
                         <label class="checkbox-label">
                             <input type="checkbox" id="auto-refresh">
                             Tự động cập nhật mỗi 60 giây
                         </label>
                         <button type="button" id="reload-inventory" class="btn-secondary">Đọc lại từ AWS</button>
+                        <a href="#change-form-panel" class="btn-primary">Tạo yêu cầu thay đổi</a>
                     </div>
                 </div>
 
@@ -45,7 +47,10 @@
 
                 <div class="resource-filters" id="type-tabs" role="tablist"></div>
 
-                <div class="table-wrapper">
+                <input type="search" id="inventory-search" class="inventory-search"
+                       aria-label="Tìm trong danh sách tài nguyên" placeholder="Tìm theo ID, tên, CIDR, cổng...">
+
+                <div class="table-wrapper inventory-table">
                     <table class="resource-table">
                         <thead id="inventory-head"></thead>
                         <tbody id="inventory-body"></tbody>
@@ -55,13 +60,34 @@
 
             <div class="panel">
                 <div class="section-header">
+                    <h3>Quét cấu hình tài nguyên mạng</h3>
+                    <button type="button" id="posture-scan" class="btn-primary">Quét ngay</button>
+                </div>
+
+                <p class="note">
+                    Kiểm tra VPC, Subnet, Route Table, Network ACL, Internet/NAT Gateway, Elastic IP và
+                    Security Group thừa. Cách sửa do hệ thống tính (không dùng AI) và cần ADMIN phê duyệt.
+                    Rule mở cổng của Security Group xem ở trang Kiểm toán bảo mật.
+                </p>
+                <p class="note" id="posture-status" role="status"></p>
+                <p class="error-text" id="posture-error" role="alert"></p>
+
+                <div class="table-wrapper" id="posture-table" hidden>
+                    <table class="resource-table">
+                        <thead><tr><th>Mức</th><th>Vấn đề</th><th>Chi tiết</th><th>Cách sửa</th><th></th></tr></thead>
+                        <tbody id="posture-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="panel" id="change-form-panel">
+                <div class="section-header">
                     <h3>Tạo yêu cầu thay đổi</h3>
                 </div>
 
                 <p class="note">
-                    Thay đổi chỉ được thực hiện bằng AWS API thật sau khi qua Safety Check,
-                    phê duyệt (MEDIUM/HIGH cần ADMIN) và được xác minh lại trạng thái trên AWS.
-                    Chỉ các hành động trong Action Policy và trong phạm vi quyền của bạn được hiển thị.
+                    Các bước: gửi yêu cầu → hệ thống kiểm tra an toàn → ADMIN phê duyệt → bấm thực thi thì AWS mới thay đổi.
+                    Danh sách chỉ hiện những hành động bạn có quyền.
                 </p>
 
                 <form id="change-form" class="admin-form">
@@ -73,7 +99,9 @@
 
                     <div id="action-fields" class="admin-form"></div>
 
-                    <label>Lý do thay đổi (bắt buộc)
+                    <p class="change-summary" id="change-summary" role="status" hidden></p>
+
+                    <label>Lý do thay đổi (bắt buộc, ít nhất 10 ký tự)
                         <textarea id="justification" minlength="10" maxlength="1000" rows="3" required></textarea>
                     </label>
 
@@ -81,6 +109,7 @@
                         <button type="submit" class="btn-primary">Gửi yêu cầu</button>
                     </div>
 
+                    <p class="next-step" id="change-done" role="status" hidden></p>
                     <p class="error-text" id="change-error" role="alert"></p>
                     <ul class="feature-list" id="change-safety"></ul>
 

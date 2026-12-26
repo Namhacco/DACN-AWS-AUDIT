@@ -26,7 +26,7 @@
     <main class="main-content">
 
         <header class="topbar">
-            <h2>Admin Dashboard</h2>
+            <h2>Tổng quan</h2>
 
             <span class="status" id="connection-status">
                 Đang tải dữ liệu...
@@ -43,6 +43,8 @@
                     và bảo mật ứng dụng trí tuệ nhân tạo.
                 </p>
             </div>
+
+            {% include 'partials/dashboard_overview.html' %}
 
             <div class="section-header">
                 <h2>Quản trị hệ thống</h2>
@@ -63,7 +65,7 @@
                 <div class="card">
                     <p>Cảnh báo chưa xử lý</p>
                     <h2 id="ov-alerts">--</h2>
-                    <span class="note">Trạng thái NEW</span>
+                    <span class="note"><a href="/alerts">Mở danh sách cảnh báo →</a></span>
                 </div>
                 <div class="card">
                     <p>Đăng nhập thất bại (24h)</p>
@@ -84,9 +86,9 @@
                                     <th>Account / Region</th>
                                     <th>VPC</th>
                                     <th>SG</th>
-                                    <th>Findings</th>
-                                    <th>Critical</th>
-                                    <th>High</th>
+                                    <th>Phát hiện</th>
+                                    <th>Nghiêm trọng</th>
+                                    <th>Cao</th>
                                 </tr>
                             </thead>
                             <tbody id="ov-timeline"></tbody>
@@ -107,7 +109,6 @@
 
             </div>
 
-            {% include 'partials/dashboard_overview.html' %}
 
         </section>
 

@@ -22,7 +22,7 @@
     <main class="main-content">
 
         <header class="topbar">
-            <h2>Employee Dashboard</h2>
+            <h2>Tổng quan</h2>
 
             <span class="status" id="connection-status">
                 Đang tải dữ liệu...
@@ -40,6 +40,8 @@
                     được cấp quyền.
                 </p>
             </div>
+
+            {% include 'partials/dashboard_overview.html' %}
 
             <div class="panels">
 
@@ -76,7 +78,6 @@
 
             </div>
 
-            {% include 'partials/dashboard_overview.html' %}
 
         </section>
 

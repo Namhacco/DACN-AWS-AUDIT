@@ -52,12 +52,12 @@
 
         <div class="menu-group">Hạ tầng và thay đổi</div>
         {{ menu_link('changes.changes_page', 'Trung tâm phê duyệt', 'check') }}
-        {{ menu_link('changes.infrastructure_page', 'Hạ tầng AWS', 'server') }}
-        {{ menu_link('resources_page', 'Tài nguyên AWS', 'cube') }}
+        {{ menu_link('changes.infrastructure_page', 'Hạ tầng AWS (xem, sửa)', 'server') }}
+        {{ menu_link('resources_page', 'Tài nguyên đã kiểm toán', 'cube') }}
 
         <div class="menu-group">Kiểm toán</div>
         {{ menu_link('history_page', 'Lịch sử kiểm toán', 'clock') }}
-        {{ menu_link('reaudit_page', 'Tái kiểm toán', 'refresh') }}
+        {{ menu_link('reaudit_page', 'So sánh trước và sau', 'refresh') }}
         {{ menu_link('baselines_page', 'Quản lý Baseline', 'layers') }}
         {{ menu_link('reports_page', 'Báo cáo', 'file') }}
 
@@ -78,12 +78,12 @@
         {% if can('VIEW_AI_DIAGNOSIS') %}{{ menu_link('diagnosis_page', 'AI chẩn đoán', 'spark') }}{% endif %}
 
         <div class="menu-group">Hạ tầng</div>
-        {% if can('VIEW_AWS_RESOURCES') %}{{ menu_link('changes.infrastructure_page', 'Quản lý hạ tầng AWS', 'server') }}{{ menu_link('resources_page', 'Tài nguyên AWS', 'cube') }}{% endif %}
+        {% if can('VIEW_AWS_RESOURCES') %}{{ menu_link('changes.infrastructure_page', 'Hạ tầng AWS (xem, sửa)', 'server') }}{{ menu_link('resources_page', 'Tài nguyên đã kiểm toán', 'cube') }}{% endif %}
         {{ menu_link('changes.changes_page', 'Yêu cầu thay đổi', 'check') }}
 
         {% if can('VIEW_AUDIT_HISTORY') or can('VIEW_REPORTS') %}
         <div class="menu-group">Kiểm toán</div>
-        {% if can('VIEW_AUDIT_HISTORY') %}{{ menu_link('history_page', 'Lịch sử kiểm toán', 'clock') }}{{ menu_link('reaudit_page', 'Tái kiểm toán', 'refresh') }}{% endif %}
+        {% if can('VIEW_AUDIT_HISTORY') %}{{ menu_link('history_page', 'Lịch sử kiểm toán', 'clock') }}{{ menu_link('reaudit_page', 'So sánh trước và sau', 'refresh') }}{% endif %}
         {% if can('VIEW_REPORTS') %}{{ menu_link('reports_page', 'Báo cáo', 'file') }}{% endif %}
         {% endif %}
 

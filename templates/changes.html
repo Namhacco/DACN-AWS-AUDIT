@@ -35,7 +35,10 @@
                 <div class="section-header">
                     <h3>Cảnh báo thay đổi</h3>
                 </div>
-                <p class="note">Thực thi thất bại, xác minh thất bại và thay đổi rủi ro CAO được tự phê duyệt.</p>
+                <p class="note">
+                    Chỉ gồm các thay đổi lỗi hoặc rủi ro cao do chính người tạo tự duyệt.
+                    Cổng đang mở ra Internet và các lỗ hổng khác xem ở <a href="/findings">Kiểm toán bảo mật</a>.
+                </p>
                 <ul class="activity-list" id="change-alerts"></ul>
             </div>
             {% endif %}
@@ -152,26 +155,31 @@
                     <h3 id="detail-title">Chi tiết yêu cầu</h3>
                     <button type="button" id="close-detail" class="btn-secondary">Đóng</button>
                 </div>
+                <p class="next-step" id="detail-next" role="status"></p>
 
                 <div class="panels">
                     <div>
                         <h4 class="sub-heading">Thông tin</h4>
                         <ul class="feature-list" id="detail-info"></ul>
-                        <h4 class="sub-heading">Tham số</h4>
-                        <pre class="json-box" id="detail-params"></pre>
+                        <h4 class="sub-heading">Nội dung thay đổi</h4>
+                        <dl class="kv-list" id="detail-params-list"></dl>
+                        <details class="tech-details"><summary>Xem dữ liệu gốc (JSON)</summary>
+                            <pre class="json-box" id="detail-params"></pre></details>
                     </div>
                     <div>
                         <h4 class="sub-heading">Safety Check</h4>
                         <ul class="feature-list" id="detail-safety"></ul>
                         <h4 class="sub-heading">Kết quả thực thi & xác minh</h4>
-                        <pre class="json-box" id="detail-result"></pre>
+                        <p id="detail-result-summary"></p>
+                        <details class="tech-details" id="detail-result-box"><summary>Xem kết quả gốc (JSON)</summary>
+                            <pre class="json-box" id="detail-result"></pre></details>
                     </div>
                 </div>
 
                 <form id="review-form" class="admin-form" hidden>
                     <h4 class="sub-heading">Phê duyệt</h4>
                     <div id="ack-list"></div>
-                    <label>Ghi chú (bắt buộc)
+                    <label>Ghi chú (bắt buộc, ít nhất 5 ký tự)
                         <textarea id="review-comment" rows="2" minlength="5" maxlength="1000"></textarea>
                     </label>
                 </form>
