@@ -129,6 +129,7 @@
     };
 
     let selectedId = null;
+    let replacedRule = null;        // rule cũ sẽ thu hồi khi sửa rule từ trang Kiểm toán bảo mật
 
     function hasField(action, name) {
         return action.fields.some((f) => f.name === name);
@@ -167,6 +168,7 @@
 
         const select = document.getElementById("action-type");
         const changed = select.value !== action.code;
+        setReplacedRule(null);
         select.value = action.code;
         if (changed) resetActionFields();
 
@@ -586,7 +588,53 @@
         syncForm();
     }
 
+    /** Chế độ "sửa rule": rule mới lấy từ form, rule cũ được thu hồi bằng yêu cầu thứ hai. */
+    function setReplacedRule(rule) {
+        replacedRule = rule || null;
+        document.getElementById("replace-box").hidden = !replacedRule;
+        if (!replacedRule) return;
+
+        const p = replacedRule.parameters;
+        const ports = p.protocol === "-1" ? "mọi cổng"
+            : `${p.protocol} ${p.from_port === p.to_port ? p.from_port : `${p.from_port}-${p.to_port}`}`;
+        document.getElementById("replace-text").textContent =
+            `Đang sửa rule: ${ports}, dải IP ${p.cidr}, trên ${p.group_id}. ` +
+            "Hãy đổi cổng hoặc CIDR bên dưới (IP cá nhân nhập dạng 203.0.113.5/32). " +
+            "Nếu không xóa rule cũ, lỗi vẫn còn.";
+        document.getElementById("replace-old").checked = true;
+    }
+
+    /** Tạo yêu cầu thu hồi rule cũ sau khi yêu cầu thêm rule mới đã tạo; trả về các node thông báo. */
+    async function requestOldRuleRemoval(rule, newId, justification) {
+        let problem;
+        try {
+            const response = await fetch("/api/changes", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    ...rule,
+                    justification: `Xóa rule cũ, thay bằng yêu cầu #${newId}. ${justification}`.slice(0, 1000)
+                })
+            });
+            const result = await response.json();
+            if (response.ok && result.status === "SUCCESS") {
+                const id = result.data.request_id;
+                return [` Đã tạo thêm yêu cầu #${id} để xóa rule cũ; hãy thực thi #${newId} trước, rồi đến #${id}. `,
+                    el("a", { href: `/changes#request-${id}` }, `Mở yêu cầu #${id} →`)];
+            }
+            problem = [result.message, ...((result.details && result.details.items) || [])
+                .filter((i) => i.level === "BLOCK").map((i) => i.message)].filter(Boolean).join(" ");
+        } catch (error) {
+            problem = error.message;
+        }
+        return [el("span", { class: "error-text" },
+            ` CHƯA tạo được yêu cầu xóa rule cũ: ${problem} ` +
+            "Nếu rule cũ vẫn còn, hãy bấm \"Thu hồi\" ở rule đó trong bảng Security Group Rule.")];
+    }
+
     function resetActionFields() {
+        setReplacedRule(null);
         document.getElementById("ai-proposal-box").hidden = true;
         document.getElementById("change-done").hidden = true;
         document.getElementById("change-error").textContent = "";
@@ -700,9 +748,11 @@
         renderActionFields();
         for (const [name, val] of Object.entries(data.parameters || {})) setValue(name, val);
         syncForm();
+        setReplacedRule(data.replaces);
         document.getElementById("justification").value = data.note || "";
         document.getElementById("change-form").scrollIntoView({ behavior: "smooth" });
-        toast("Đã mở form với tham số gốc để bạn tự sửa.");
+        toast(data.replaces ? "Đã điền sẵn thông tin rule. Hãy đổi cổng hoặc CIDR rồi gửi yêu cầu."
+            : "Đã mở form với tham số gốc để bạn tự sửa.");
     }
 
     async function submitChange(event) {
@@ -745,13 +795,17 @@
 
             renderSafety(safetyList, result.data.safety);
             toast(`${result.message} (#${result.data.request_id})`);
+            const justification = document.getElementById("justification").value;
+            const oldRule = document.getElementById("replace-old").checked ? replacedRule : null;
             document.getElementById("justification").value = "";
+            setReplacedRule(null);
             const approved = result.data.status === "APPROVED";
             done.replaceChildren(
                 `Đã tạo yêu cầu #${result.data.request_id}, AWS chưa thay đổi. ` +
                     (approved ? "Yêu cầu đã được duyệt, còn bước thực thi. " : "Bước tiếp theo: ADMIN phê duyệt, sau đó thực thi. "),
                 el("a", { href: `/changes#request-${result.data.request_id}` }, "Mở yêu cầu →"));
             done.hidden = false;
+            if (oldRule) done.append(...await requestOldRuleRemoval(oldRule, result.data.request_id, justification));
             window.SidebarBadges?.refresh();
         } catch (error) {
             errorBox.textContent = error.message;

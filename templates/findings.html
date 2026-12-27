@@ -225,6 +225,22 @@
                 </p>
                 {% endif %}
 
+                {% if can('MANAGE_SECURITY_GROUPS') %}
+                <section id="edit-rule-section" class="admin-form" hidden>
+                    <h4 class="sub-heading">Không muốn xóa? Đổi cổng hoặc IP</h4>
+                    <p class="note">
+                        Mở form ở trang Hạ tầng AWS với đầy đủ thông tin rule này đã điền sẵn.
+                        Bạn chỉ cần đổi cổng hoặc nhập IP cá nhân rồi gửi yêu cầu.
+                    </p>
+                    <label id="edit-rule-cidr-label">Dải IP của rule cần sửa
+                        <select id="edit-rule-cidr"></select>
+                    </label>
+                    <div class="form-actions">
+                        <button type="button" id="edit-rule" class="btn-primary">Sửa trong Hạ tầng AWS</button>
+                    </div>
+                </section>
+                {% endif %}
+
                 <h4>Nguyên nhân theo phân tích AI</h4>
                 <p class="diagnosis-text" id="detail-cause"></p>
 

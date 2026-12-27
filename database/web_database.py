@@ -452,6 +452,8 @@ def get_findings_data(run_id):
             f.Direction,
             f.Protocol,
             f.Port,
+            f.FromPort,
+            f.ToPort,
             f.Service,
             f.Severity,
             f.RiskScore,
@@ -622,6 +624,10 @@ def get_findings_data(run_id):
             "protocol": row["Protocol"],
 
             "port": row["Port"],
+
+            "from_port": row["FromPort"],
+
+            "to_port": row["ToPort"],
 
             "service": row["Service"],
 

@@ -582,6 +582,7 @@ function showFinding(f) {
     }
 
     renderRemediation(f);
+    renderEditRule(f);
 
     const panel = document.getElementById(
         "finding-detail"
@@ -676,6 +677,65 @@ function renderRemediation(f) {
         } finally {
             submit.disabled = false;
         }
+    };
+}
+
+
+/**
+ * Nút "Sửa trong Hạ tầng AWS": mở form thêm rule điền sẵn thông tin rule gây lỗi.
+ * AWS không sửa rule tại chỗ ở đây: rule mới được thêm, rule cũ (replaces) được thu hồi bằng yêu cầu riêng.
+ */
+function renderEditRule(f) {
+
+    const section = document.getElementById("edit-rule-section");
+
+    if (!section) {
+        return;
+    }
+
+    const direction = String(f.direction).toLowerCase();
+    const sources = Array.isArray(f.sources) ? f.sources : [];
+
+    section.hidden = !["inbound", "outbound"].includes(direction) || !sources.length;
+
+    if (section.hidden) {
+        return;
+    }
+
+    const select = document.getElementById("edit-rule-cidr");
+
+    select.replaceChildren(...sources.map(cidr => {
+        const option = document.createElement("option");
+        option.value = cidr;
+        option.textContent = cidr;
+        return option;
+    }));
+
+    // Chỉ hỏi khi rule có nhiều dải IP.
+    document.getElementById("edit-rule-cidr-label").hidden = sources.length === 1;
+
+    document.getElementById("edit-rule").onclick = () => {
+
+        const suffix = direction === "inbound" ? "INGRESS" : "EGRESS";
+        const parameters = {
+            group_id: f.group_id,
+            protocol: f.protocol,
+            cidr: select.value
+        };
+
+        if (f.protocol !== "-1") {
+            parameters.from_port = f.from_port;
+            parameters.to_port = f.to_port;
+        }
+
+        sessionStorage.setItem("prefillChange", JSON.stringify({
+            action_type: `SG_AUTHORIZE_${suffix}`,
+            parameters,
+            replaces: { action_type: `SG_REVOKE_${suffix}`, parameters },
+            note: `Khắc phục ${f.rule_id}: ${f.issue}`.slice(0, 900)
+        }));
+
+        window.location.href = "/infrastructure";
     };
 }
 

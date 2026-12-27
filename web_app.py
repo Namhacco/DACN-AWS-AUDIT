@@ -1181,6 +1181,8 @@ def findings_api():
                 "direction": finding["Direction"],
                 "protocol": finding["Protocol"],
                 "port": finding["Port"],
+                "from_port": finding["FromPort"],
+                "to_port": finding["ToPort"],
                 "service": finding["Service"],
                 "severity": finding["Severity"],
                 "risk_score": finding["RiskScore"],
