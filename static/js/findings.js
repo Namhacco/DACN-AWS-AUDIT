@@ -581,6 +581,7 @@ function showFinding(f) {
         });
     }
 
+    renderRuleFacts(f);
     renderRemediation(f);
     renderEditRule(f);
 
@@ -678,6 +679,37 @@ function renderRemediation(f) {
             submit.disabled = false;
         }
     };
+}
+
+
+/** Tóm tắt rule gây lỗi (chiều, giao thức, dải cổng thật, dải IP) phía trên hai cách sửa. */
+function renderRuleFacts(f) {
+
+    const list = document.getElementById("rule-facts");
+
+    if (!list) {
+        return;
+    }
+
+    const allTraffic = f.protocol === "-1";
+    const ports = f.from_port === f.to_port ? f.from_port : `${f.from_port}-${f.to_port}`;
+
+    const facts = [
+        ["Chiều", f.direction === "inbound" ? "Đi vào" : "Đi ra"],
+        ["Giao thức", allTraffic ? "Tất cả" : String(f.protocol).toUpperCase()],
+        ["Cổng đang mở", allTraffic ? "Tất cả" : ports ?? "--"],
+        ["Dải IP", (f.sources || []).join(", ") || "--"]
+    ];
+
+    list.replaceChildren(...facts.map(([label, value]) => {
+        const item = document.createElement("div");
+        const term = document.createElement("dt");
+        const detail = document.createElement("dd");
+        term.textContent = label;
+        detail.textContent = value;
+        item.append(term, detail);
+        return item;
+    }));
 }
 
 

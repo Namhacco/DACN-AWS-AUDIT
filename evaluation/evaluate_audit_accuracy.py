@@ -11,15 +11,6 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 AUDIT_SCRIPT = BASE_DIR / "audit" / "audit_live_network.py"
 
-PORTS = {
-    22: "SSH",
-    3389: "RDP",
-    3306: "MySQL",
-    5432: "PostgreSQL",
-    80: "HTTP",
-    443: "HTTPS"
-}
-
 
 def make_group(name, protocol, start=None,
                end=None, cidr=None, ipv6=None):
@@ -86,9 +77,8 @@ def evaluate():
         ("sg-range", 22)
     }
 
-    # Quy tắc IpProtocol='-1' mở mọi cổng nên phải phát hiện toàn bộ các cổng giám sát trong PORTS
-    for port in PORTS:
-        expected.add(("sg-all", port))
+    # Quy tắc IpProtocol='-1' sinh một phát hiện chung (service ALL, không gắn cổng) theo Ground Truth 2.0/3.0
+    expected.add(("sg-all", None))
 
     if not AUDIT_SCRIPT.is_file():
         raise FileNotFoundError(AUDIT_SCRIPT)
@@ -112,16 +102,17 @@ def evaluate():
 
         # Chay ban sao cua audit engine
         script_copy = workdir / "audit" / "audit_live_network.py"
-        script_copy.parent.mkdir(parents=True)
+        shutil.copytree(BASE_DIR / "audit", workdir / "audit", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy2(BASE_DIR / "audit" / "security_audit_engine.py", workdir)
         shutil.copytree(BASE_DIR / "ground_truth", workdir / "ground_truth")
-        script_copy.write_bytes(AUDIT_SCRIPT.read_bytes())
 
         process = subprocess.run(
             [sys.executable, str(script_copy)],
             cwd=workdir,
             capture_output=True,
-            text=True
+            text=True,
+            encoding="utf-8",
+            errors="replace"
         )
 
         if process.returncode != 0:

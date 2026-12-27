@@ -97,12 +97,24 @@
 
                     <p class="note" id="action-risk"></p>
 
-                    <div class="change-summary" id="replace-box" hidden>
-                        <p id="replace-text"></p>
+                    <div class="replace-box" id="replace-box" hidden>
+                        <p class="replace-title">Đang sửa rule trên <strong id="replace-group"></strong></p>
+                        <div class="rule-compare">
+                            <div class="rule-side" id="replace-old-side">
+                                <span>Rule cũ</span>
+                                <strong id="replace-old-rule"></strong>
+                            </div>
+                            <span class="rule-arrow" aria-hidden="true">→</span>
+                            <div class="rule-side" id="replace-new-side" aria-live="polite">
+                                <span>Rule mới</span>
+                                <strong id="replace-new-rule"></strong>
+                            </div>
+                        </div>
                         <label class="checkbox-label">
                             <input type="checkbox" id="replace-old" checked>
                             Gửi kèm yêu cầu xóa rule cũ
                         </label>
+                        <p class="note" id="replace-note"></p>
                     </div>
 
                     <div id="action-fields" class="admin-form"></div>

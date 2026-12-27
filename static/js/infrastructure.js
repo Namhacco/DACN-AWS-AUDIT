@@ -375,8 +375,14 @@
         if (!cidr.exact) return [`Địa chỉ đầu dải chưa đúng, hệ thống sẽ từ chối. Dùng ${cidr.first}/${cidr.prefix}.`, true];
         const range = cidr.size === 1 ? "Chỉ một địa chỉ IP."
             : `Từ ${cidr.first} đến ${cidr.last} (${cidr.size.toLocaleString("vi-VN")} địa chỉ).`;
-        return text.startsWith("0.0.0.0/")
-            ? [`${range} Đây KHÔNG phải toàn bộ Internet; toàn bộ Internet là 0.0.0.0/0.`, true]
+        if (text.startsWith("0.") && cidr.prefix >= 8) {
+            return [`${range} Không máy nào dùng dải này nên rule không cho ai kết nối. ` +
+                "IP cá nhân có dạng 203.0.113.5/32; toàn bộ Internet là 0.0.0.0/0.", true];
+        }
+        // Khớp MIN_PUBLIC_PREFIX ở backend: dải công khai rộng hơn /16 bị coi như mở ra Internet.
+        const internal = /^(10|127)\./.test(text) || (/^172\.(1[6-9]|2\d|3[01])\./.test(text) && cidr.prefix >= 12);
+        return cidr.prefix < 16 && !(internal && cidr.prefix >= 8)
+            ? [`${range} Dải công khai quá rộng, hệ thống coi như mở ra Internet.`, true]
             : [range, false];
     }
 
@@ -389,6 +395,7 @@
         const action = selectedAction();
         const summary = document.getElementById("change-summary");
         summary.hidden = true;
+        renderReplaceCompare();
         if (!action) return;
 
         for (const field of action.fields) {
@@ -594,17 +601,53 @@
         document.getElementById("replace-box").hidden = !replacedRule;
         if (!replacedRule) return;
 
-        const p = replacedRule.parameters;
-        const ports = p.protocol === "-1" ? "mọi cổng"
-            : `${p.protocol} ${p.from_port === p.to_port ? p.from_port : `${p.from_port}-${p.to_port}`}`;
-        document.getElementById("replace-text").textContent =
-            `Đang sửa rule: ${ports}, dải IP ${p.cidr}, trên ${p.group_id}. ` +
-            "Hãy đổi cổng hoặc CIDR bên dưới (IP cá nhân nhập dạng 203.0.113.5/32). " +
-            "Nếu không xóa rule cũ, lỗi vẫn còn.";
         document.getElementById("replace-old").checked = true;
+        renderReplaceCompare();
     }
 
-    /** Tạo yêu cầu thu hồi rule cũ sau khi yêu cầu thêm rule mới đã tạo; trả về các node thông báo. */
+    function ruleText(protocol, from, to, cidr) {
+        const ports = protocol === "-1" ? "Mọi cổng"
+            : `${protocol.toUpperCase()} ${String(from) === String(to) ? from : `${from}-${to}`}`;
+        return `${ports} · ${cidr}`;
+    }
+
+    /** So sánh rule cũ với giá trị đang nhập, cập nhật ngay khi gõ. */
+    function renderReplaceCompare() {
+        if (!replacedRule) return;
+
+        const p = replacedRule.parameters;
+        const protocol = value("protocol");
+        const cidr = value("cidr").trim();
+        const from = value("from_port");
+        const to = value("to_port") || from;
+        const oldText = ruleText(p.protocol, p.from_port, p.to_port, p.cidr);
+        const complete = cidr && (protocol === "-1" || from);
+        const newText = complete ? ruleText(protocol, from, to, cidr) : "Chưa nhập đủ";
+        const same = newText === oldText && value("group_id") === p.group_id;
+        const [hint, open] = cidrHint(cidr);
+        const removing = document.getElementById("replace-old").checked;
+
+        document.getElementById("replace-group").textContent = p.group_id;
+        document.getElementById("replace-old-rule").textContent = oldText;
+        document.getElementById("replace-new-rule").textContent = same ? "Chưa thay đổi" : newText;
+        document.getElementById("replace-old-side").className =
+            `rule-side rule-old${removing ? " rule-removed" : ""}`;
+        document.getElementById("replace-new-side").className =
+            `rule-side ${same || !complete ? "" : open ? "rule-open" : "rule-new"}`;
+
+        const group = value("group_id");
+        const wrongGroup = group !== p.group_id;
+        const note = document.getElementById("replace-note");
+        note.textContent = !group ? `Không thấy ${p.group_id} trên AWS, có thể nhóm này đã bị xóa. Hãy bấm "Đọc lại từ AWS".`
+            : wrongGroup ? `Rule mới sẽ thêm vào ${group}, còn rule cũ nằm ở ${p.group_id}. Hãy chọn lại nếu không cố ý.`
+            : !removing ? "Rule cũ sẽ được giữ lại nên lỗi vẫn còn."
+            : same ? "Hãy đổi cổng hoặc CIDR ở bên dưới. IP cá nhân nhập dạng 203.0.113.5/32."
+                : open ? hint
+                    : "Sẽ tạo hai yêu cầu: thêm rule mới và xóa rule cũ.";
+        note.classList.toggle("field-hint-warn", wrongGroup || !removing || (open && !same));
+    }
+
+    /** Tạo yêu cầu thu hồi rule cũ (newId = null nếu rule mới đã có sẵn); trả về các node thông báo. */
     async function requestOldRuleRemoval(rule, newId, justification) {
         let problem;
         try {
@@ -614,13 +657,14 @@
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     ...rule,
-                    justification: `Xóa rule cũ, thay bằng yêu cầu #${newId}. ${justification}`.slice(0, 1000)
+                    justification: `Xóa rule cũ, ${newId ? `thay bằng yêu cầu #${newId}` : "rule thay thế đã có"}. ${justification}`.slice(0, 1000)
                 })
             });
             const result = await response.json();
             if (response.ok && result.status === "SUCCESS") {
                 const id = result.data.request_id;
-                return [` Đã tạo thêm yêu cầu #${id} để xóa rule cũ; hãy thực thi #${newId} trước, rồi đến #${id}. `,
+                return [newId ? ` Đã tạo thêm yêu cầu #${id} để xóa rule cũ; hãy thực thi #${newId} trước, rồi đến #${id}. `
+                    : `Đã tạo yêu cầu #${id} để xóa rule cũ. Hãy chắc chắn rule thay thế đã được thực thi trước. `,
                     el("a", { href: `/changes#request-${id}` }, `Mở yêu cầu #${id} →`)];
             }
             problem = [result.message, ...((result.details && result.details.items) || [])
@@ -686,6 +730,10 @@
         for (const field of action.fields) {
             const value = document.getElementById(`field-${field.name}`).value.trim();
             if (value !== "") parameters[field.name] = value;
+        }
+        // Để trống "Đến cổng" nghĩa là chỉ một cổng, đúng như câu tóm tắt đang hiện.
+        if (SG_ACTIONS[action.code] && parameters.from_port && !parameters.to_port) {
+            parameters.to_port = parameters.from_port;
         }
         return parameters;
     }
@@ -755,6 +803,27 @@
             : "Đã mở form với tham số gốc để bạn tự sửa.");
     }
 
+    /** Rule thay thế đã có sẵn (hoặc đang chờ duyệt): vẫn cho xóa rule cũ, nhưng phải do người dùng bấm. */
+    function offerOldRuleRemoval(rule, parameters, status, details, justification) {
+        const exists = status === 409 || ((details && details.items) || []).some((i) => i.code === "RULE_EXISTS");
+        const unchanged = ["group_id", "protocol", "from_port", "to_port", "cidr"]
+            .every((name) => String(parameters[name] ?? "") === String(rule.parameters[name] ?? ""));
+        if (!exists || unchanged) return;
+
+        const done = document.getElementById("change-done");
+        const button = el("button", {
+            type: "button", class: "btn-secondary btn-small",
+            onclick: async () => {
+                button.disabled = true;
+                done.replaceChildren(...await requestOldRuleRemoval(rule, null, justification));
+                setReplacedRule(null);
+                window.SidebarBadges?.refresh();
+            }
+        }, "Chỉ xóa rule cũ");
+        done.replaceChildren("Rule mới đã có hoặc đang chờ duyệt, còn rule cũ vẫn chưa được xóa. ", button);
+        done.hidden = false;
+    }
+
     async function submitChange(event) {
         event.preventDefault();
         const errorBox = document.getElementById("change-error");
@@ -766,6 +835,10 @@
         if (!action) return;
 
         const parameters = formParameters(action);
+        // Chốt lựa chọn ngay lúc bấm gửi, không đổi theo thao tác trong lúc chờ.
+        const justification = document.getElementById("justification").value;
+        const editing = replacedRule;
+        const oldRule = document.getElementById("replace-old").checked ? replacedRule : null;
         document.getElementById("ai-proposal-box").hidden = true;
         const done = document.getElementById("change-done");
         const submit = event.target.querySelector("button[type=submit]");
@@ -781,7 +854,7 @@
                 body: JSON.stringify({
                     action_type: action.code,
                     parameters,
-                    justification: document.getElementById("justification").value
+                    justification
                 })
             });
             const result = await response.json();
@@ -789,14 +862,14 @@
             if (!response.ok || result.status !== "SUCCESS") {
                 errorBox.textContent = result.message || "Không thể tạo yêu cầu.";
                 renderSafety(safetyList, result.details);
-                if (response.status === 422) showAiBox(action, parameters, result.details);
+                // Phương án AI không mang theo việc xóa rule cũ nên không dùng khi đang sửa rule.
+                if (response.status === 422 && !editing) showAiBox(action, parameters, result.details);
+                if (oldRule) offerOldRuleRemoval(oldRule, parameters, response.status, result.details, justification);
                 return;
             }
 
             renderSafety(safetyList, result.data.safety);
             toast(`${result.message} (#${result.data.request_id})`);
-            const justification = document.getElementById("justification").value;
-            const oldRule = document.getElementById("replace-old").checked ? replacedRule : null;
             document.getElementById("justification").value = "";
             setReplacedRule(null);
             const approved = result.data.status === "APPROVED";
@@ -820,6 +893,7 @@
         document.getElementById("action-type").addEventListener("change", resetActionFields);
         document.getElementById("change-form").addEventListener("submit", submitChange);
         document.getElementById("action-fields").addEventListener("input", syncForm);
+        document.getElementById("replace-old").addEventListener("change", renderReplaceCompare);
         document.getElementById("inventory-search").addEventListener("input", () => { if (inventory) renderTable(); });
         document.getElementById("ai-propose").addEventListener("click", requestAiProposal);
         const inventoryLoaded = loadInventory();

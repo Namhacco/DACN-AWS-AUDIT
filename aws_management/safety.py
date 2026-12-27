@@ -197,7 +197,17 @@ def _check_security_group_rule(report, action, params):
 
     cidr = params["cidr"]
 
-    if cidr not in A.PUBLIC_CIDRS:
+    network = ipaddress.ip_network(cidr)
+
+    if network.version == 4 and network.prefixlen >= 8 and network.network_address.packed[0] == 0:
+        report.warn(
+            "UNUSABLE_CIDR",
+            f"{cidr} không phải địa chỉ của máy nào trên Internet nên rule này không cho ai kết nối. "
+            "IP cá nhân có dạng 203.0.113.5/32; toàn bộ Internet là 0.0.0.0/0."
+        )
+        return
+
+    if not A.is_public_cidr(cidr):
         return
 
     if params["protocol"] == "-1":

@@ -26,6 +26,17 @@ RISK_ORDER = {"LOW": 0, "MEDIUM": 1, "HIGH": 2}
 
 PUBLIC_CIDRS = frozenset({"0.0.0.0/0", "::/0"})
 
+# Dải công khai rộng hơn mức này bị coi như mở ra Internet (vd. 0.0.0.0/1 + 128.0.0.0/1 = toàn bộ IPv4).
+MIN_PUBLIC_PREFIX = {4: 16, 6: 32}
+
+
+def is_public_cidr(cidr):
+    """True nếu là toàn bộ Internet hoặc một dải công khai quá rộng; dải nội bộ thì không."""
+    network = ipaddress.ip_network(cidr)
+    return cidr in PUBLIC_CIDRS or (
+        not network.is_private and network.prefixlen < MIN_PUBLIC_PREFIX[network.version]
+    )
+
 # Có thể patch trong unit test để không phải chờ thật.
 SLEEP = time.sleep
 VERIFY_ATTEMPTS = 6
@@ -355,7 +366,7 @@ def _sg_revoke(egress):
 
 
 def _sg_risk(params):
-    return "HIGH" if params["cidr"] in PUBLIC_CIDRS else "MEDIUM"
+    return "HIGH" if is_public_cidr(params["cidr"]) else "MEDIUM"
 
 
 # ---------- VPC ----------

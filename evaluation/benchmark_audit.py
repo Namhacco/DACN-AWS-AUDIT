@@ -74,10 +74,9 @@ def benchmark():
 
         # Sao chép script kiểm toán, engine lõi và ground_truth vào thư mục tạm
         script_copy = workdir / "audit" / "audit_live_network.py"
-        script_copy.parent.mkdir(parents=True)
+        shutil.copytree(BASE_DIR / "audit", workdir / "audit", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copy2(BASE_DIR / "audit" / "security_audit_engine.py", workdir)
         shutil.copytree(BASE_DIR / "ground_truth", workdir / "ground_truth")
-        shutil.copy2(AUDIT_SCRIPT, script_copy)
 
         data = {
             "data_type": "LIVE_AWS",
@@ -103,7 +102,9 @@ def benchmark():
                 [sys.executable, str(script_copy)],
                 cwd=workdir,
                 capture_output=True,
-                text=True
+                text=True,
+                encoding="utf-8",
+                errors="replace"
             )
 
             elapsed = time.perf_counter() - start

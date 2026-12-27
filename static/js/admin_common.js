@@ -188,6 +188,7 @@ const Admin = (() => {
         SUBNET_IN_USE: "Subnet đang được sử dụng",
         PUBLIC_EXPOSURE: "Công khai ra Internet",
         PUBLIC_ICMP: "Mở ICMP ra Internet",
+        UNUSABLE_CIDR: "Dải IP không dùng được",
         DEFAULT_ROUTE: "Route mặc định (0.0.0.0/0)",
         DEFAULT_NACL: "NACL mặc định",
         SERVICE_DISRUPTION: "Có thể gián đoạn dịch vụ",

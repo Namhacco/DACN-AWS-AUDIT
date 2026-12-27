@@ -357,12 +357,12 @@ def check_html():
     content = output.read_text(encoding="utf-8")
 
     require(
-        "AWS Security Audit System" in content,
+        "BÁO CÁO KIỂM TOÁN BẢO MẬT AWS" in content,
         "Report title missing"
     )
 
     require(
-        "Detailed AI Analysis" in content,
+        "Nguyên nhân do AI phân tích" in content,
         "AI analysis section missing"
     )
 

@@ -2775,3 +2775,166 @@ a.btn-secondary {
         padding-bottom: 12px;
     }
 }
+
+/* Sua loi tu trang Kiem toan bao mat: hai cach sua canh nhau. */
+.fix-panel {
+    margin: 24px 0;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--tint);
+}
+
+.fix-panel > h4 {
+    margin: 0 0 14px;
+}
+
+.fix-panel .note {
+    margin: 0;
+}
+
+.fix-panel > .note {
+    margin-top: 14px;
+}
+
+.rule-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    margin: 0 0 18px;
+}
+
+.rule-facts dt {
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.rule-facts dd {
+    margin: 2px 0 0;
+    font-weight: 650;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.fix-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 16px;
+}
+
+.fix-card {
+    padding: 18px;
+    gap: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.fix-card h5 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--text);
+}
+
+.fix-card > button {
+    margin-top: auto;
+    align-self: stretch;
+}
+
+.fix-card > .note:empty {
+    display: none;
+}
+
+.fix-steps {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--text);
+}
+
+.fix-steps li + li {
+    margin-top: 6px;
+}
+
+/* Form Ha tang AWS: so sanh rule cu va rule moi. */
+.replace-box {
+    padding: 16px 18px;
+    border: 1px solid rgba(var(--accent2-rgb), 0.35);
+    border-radius: var(--radius);
+    background: var(--tint);
+}
+
+.replace-box p {
+    margin: 0;
+}
+
+.replace-title {
+    font-size: 14px;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.rule-compare {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+}
+
+.rule-side {
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--panel);
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.rule-side span {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.rule-old {
+    color: #b91c1c;
+}
+
+.rule-removed strong {
+    text-decoration: line-through;
+}
+
+.rule-new {
+    border-color: #86efac;
+    background: #f0fdf4;
+    color: #166534;
+}
+
+.rule-open {
+    border-color: #fcd34d;
+    background: #fffbeb;
+    color: #92400e;
+}
+
+.rule-arrow {
+    font-size: 20px;
+    color: var(--muted);
+}
+
+.replace-box .note {
+    margin-top: 8px;
+}
+
+@media (max-width: 650px) {
+    .rule-compare {
+        grid-template-columns: 1fr;
+    }
+
+    .rule-arrow {
+        justify-self: center;
+        transform: rotate(90deg);
+    }
+}

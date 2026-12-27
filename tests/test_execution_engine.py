@@ -250,6 +250,21 @@ class SafetyTests(unittest.TestCase):
         self.assertIn("PUBLIC_ALL_TRAFFIC", self.codes(all_traffic, "BLOCK"))
         self.assertIn("PUBLIC_WIDE_PORT_RANGE", self.codes(wide, "BLOCK"))
 
+    def test_11b_near_public_ranges_treated_as_internet(self):
+        reader = FakeReader({("security_group", SG): sg_state()})
+        action = A.CATALOG["SG_AUTHORIZE_INGRESS"]
+        mysql = {"group_id": SG, "protocol": "tcp", "from_port": 3306, "to_port": 3306}
+        for cidr in ("0.0.0.0/1", "128.0.0.0/1", "8.0.0.0/8", "2000::/3"):
+            params = dict(mysql, cidr=cidr)
+            report = self.check(action.code, params, reader)
+            self.assertIn("PUBLIC_SENSITIVE_PORT", self.codes(report, "BLOCK"), cidr)
+            self.assertEqual(report["risk"], "HIGH", cidr)
+        for cidr in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "203.0.113.5/32", "14.191.0.0/16", "fd00::/8"):
+            report = self.check(action.code, dict(mysql, cidr=cidr), reader)
+            self.assertEqual(report["result"], "PASS", cidr)
+        unusable = self.check(action.code, dict(mysql, cidr="0.0.0.0/8"), reader)
+        self.assertIn("UNUSABLE_CIDR", self.codes(unusable, "WARN"))
+
     def test_12_unverifiable_state_is_never_pass(self):
         payload = {"group_id": SG, "protocol": "tcp", "from_port": 443, "to_port": 443, "cidr": "10.0.0.0/8"}
         for reader in (None, FakeReader(error="UnauthorizedOperation")):

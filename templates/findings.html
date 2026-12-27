@@ -202,43 +202,55 @@
                      id="detail-issue"></div>
 
 
-                {% if can('EXECUTE_AI_REMEDIATION') %}
-                <section id="remediation-section" class="admin-form" hidden>
-                    <h4 class="sub-heading">Sửa lỗi này</h4>
-                    <p class="note">
-                        Tạo yêu cầu xóa đúng rule gây lỗi. AWS chỉ thay đổi sau khi ADMIN phê duyệt và bấm thực thi.
-                    </p>
-                    <label>Dải IP cần xóa khỏi rule
-                        <select id="remediation-cidr"></select>
-                    </label>
-                    <label>Lý do
-                        <textarea id="remediation-justification" rows="2" minlength="10" maxlength="1000"></textarea>
-                    </label>
-                    <div class="form-actions">
-                        <button type="button" id="remediation-submit" class="btn-warning">Tạo yêu cầu xóa rule</button>
-                    </div>
-                    <p class="note" id="remediation-result" role="status"></p>
-                </section>
-                <p class="note" id="remediation-unavailable" hidden>
-                    Phát hiện này chưa tạo được yêu cầu sửa tự động. Hãy mở
-                    <a href="/infrastructure">Hạ tầng AWS</a>, tab Security Group Rule, bấm "Thu hồi" ở rule cần xóa.
-                </p>
-                {% endif %}
+                {# Xóa cần cả hai quyền; Sửa mở trang Hạ tầng nên cần thêm quyền xem tài nguyên. #}
+                {% set can_remove = can('MANAGE_SECURITY_GROUPS') and can('EXECUTE_AI_REMEDIATION') %}
+                {% set can_edit = can('MANAGE_SECURITY_GROUPS') and can('VIEW_AWS_RESOURCES') %}
+                {% if can_remove or can_edit %}
+                <div class="fix-panel">
+                    <h4>Sửa lỗi này</h4>
+                    <dl class="rule-facts" id="rule-facts"></dl>
 
-                {% if can('MANAGE_SECURITY_GROUPS') %}
-                <section id="edit-rule-section" class="admin-form" hidden>
-                    <h4 class="sub-heading">Không muốn xóa? Đổi cổng hoặc IP</h4>
-                    <p class="note">
-                        Mở form ở trang Hạ tầng AWS với đầy đủ thông tin rule này đã điền sẵn.
-                        Bạn chỉ cần đổi cổng hoặc nhập IP cá nhân rồi gửi yêu cầu.
-                    </p>
-                    <label id="edit-rule-cidr-label">Dải IP của rule cần sửa
-                        <select id="edit-rule-cidr"></select>
-                    </label>
-                    <div class="form-actions">
-                        <button type="button" id="edit-rule" class="btn-primary">Sửa trong Hạ tầng AWS</button>
+                    <div class="fix-options">
+                        {% if can_remove %}
+                        <section id="remediation-section" class="fix-card fix-card-remove admin-form" hidden>
+                            <h5>Xóa rule</h5>
+                            <p class="note">Chọn cách này khi không cần mở đường truy cập này nữa.</p>
+                            <label>Dải IP cần xóa khỏi rule
+                                <select id="remediation-cidr"></select>
+                            </label>
+                            <label>Lý do
+                                <textarea id="remediation-justification" rows="3" minlength="10" maxlength="1000"></textarea>
+                            </label>
+                            <p class="note" id="remediation-result" role="status"></p>
+                            <button type="button" id="remediation-submit" class="btn-warning">Tạo yêu cầu xóa rule</button>
+                        </section>
+                        {% endif %}
+
+                        {% if can_edit %}
+                        <section id="edit-rule-section" class="fix-card fix-card-edit admin-form" hidden>
+                            <h5>Đổi cổng hoặc IP</h5>
+                            <p class="note">Chọn cách này khi vẫn cần truy cập, nhưng chỉ từ IP của bạn hoặc qua cổng khác.</p>
+                            <label id="edit-rule-cidr-label">Dải IP của rule cần sửa
+                                <select id="edit-rule-cidr"></select>
+                            </label>
+                            <ol class="fix-steps">
+                                <li>Mở form Hạ tầng AWS, thông tin rule đã điền sẵn.</li>
+                                <li>Đổi cổng hoặc nhập IP cá nhân, ví dụ 203.0.113.5/32.</li>
+                                <li>Gửi yêu cầu thêm rule mới, kèm yêu cầu xóa rule cũ.</li>
+                            </ol>
+                            <button type="button" id="edit-rule" class="btn-primary">Sửa trong Hạ tầng AWS</button>
+                        </section>
+                        {% endif %}
                     </div>
-                </section>
+
+                    {% if can_remove %}
+                    <p class="note" id="remediation-unavailable" hidden>
+                        Phát hiện này chưa tạo được yêu cầu xóa tự động. Hãy mở
+                        <a href="/infrastructure">Hạ tầng AWS</a>, tab Security Group Rule, bấm "Thu hồi" ở rule cần xóa.
+                    </p>
+                    {% endif %}
+                    <p class="note">AWS chỉ thay đổi sau khi ADMIN phê duyệt và bấm thực thi.</p>
+                </div>
                 {% endif %}
 
                 <h4>Nguyên nhân theo phân tích AI</h4>
